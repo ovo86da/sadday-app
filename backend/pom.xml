@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.1</version>
+        <version>4.1.4</version>
         <relativePath/>
     </parent>
 
@@ -31,79 +31,14 @@
         <springdoc.version>3.2.0</springdoc.version>
         <bouncycastle.version>1.87</bouncycastle.version>
 
-        <!-- ============================================================ -->
-        <!-- Overrides del BOM de Spring Boot por CVEs                    -->
-        <!-- Revisar en CADA subida de Spring Boot: si el parent ya trae  -->
-        <!-- una versión igual o mayor, eliminar el override — dejarlo    -->
-        <!-- puesto degradaría la dependencia.                            -->
-        <!--                                                              -->
-        <!-- netty: ya NO se fija. 4.0.8 gestiona 4.2.17.Final, superior  -->
-        <!-- al 4.2.13 que necesitábamos; mantener el override la habría  -->
-        <!-- bajado.                                                      -->
-        <!-- ============================================================ -->
-        <!-- 4.0.8 gestiona postgresql 42.7.13, que sigue afectada por
-             CVE-2026-107314 (CWE-636 "Not Failing Securely", CVSS 8.2).
-             Fix en 42.7.14, así que este override se mantiene. -->
-        <postgresql.version>42.7.14</postgresql.version>
-        <!-- Jackson: Spring Boot 4 gestiona DOS líneas a la vez, y las dos
-             traían el mismo HIGH (Allocation of Resources Without Limits or
-             Throttling) en 6 hallazgos entre ambas:
-
-               jackson-2-bom  → com.fasterxml.jackson (2.x), que entra por
-                                geoip2 y logstash-logback-encoder
-               jackson-bom    → tools.jackson (3.x), que usa el propio
-                                spring-boot-starter-jackson
-
-             4.0.8 gestiona 2.21.5 y 3.1.5; los fixes están en 2.21.7 y 3.1.7,
-             ambos a nivel de parche. Se suben las propiedades del BOM y no las
-             librerías que los arrastran: Snyk sugiere subir
-             logstash-logback-encoder de 8.0 a 9.0, pero eso NO arreglaría nada
-             porque el BOM manda sobre lo que declare logstash — seguiríamos
-             resolviendo la jackson gestionada. Revisar cuando el parent pase
-             de estas dos. -->
-        <!-- netty: el override se quitó al subir a Spring Boot 4.0.8, que
-             gestionaba 4.2.17.Final y superaba el pin anterior de 4.2.13.
-             Vuelve porque 4.2.17 trae SNYK-JAVA-IONETTY-20074868 (HIGH) en
-             netty-codec-http, vía awssdk > netty-nio-client. Revisar cuando el
-             parent pase de 4.2.19: si lo supera, este override degrada y hay
-             que quitarlo otra vez. -->
-        <netty.version>4.2.19.Final</netty.version>
-        <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
-        <jackson-bom.version>3.1.7</jackson-bom.version>
-
-        <!-- httpcomponents5: hoy no se usa, pero el AWS SDK ≥2.55 cambia de
-             apache-client (httpclient 4.x) a apache5-client, y arrastra este
-             árbol con las versiones que dicte el BOM del parent. Spring Boot
-             4.0.8 gestiona httpclient5 5.5.2 y httpcore5 5.3.6, ambas con CVEs:
-
-               CVE-2026-71290  httpclient5  validación incorrecta de certificado
-                               CWE-295, CVSS 9.1 CRITICAL   → fix en 5.6.4
-               CVE-2026-54428  httpcore5-h2 agotamiento de recursos
-                               CWE-770, CVSS 7.1 HIGH       → fix en 5.4.3
-               CVE-2026-54399  httpcore5-h2 ídem
-                               CWE-770, CVSS 7.1 HIGH       → fix en 5.4.2
-
-             Spring Boot 4.1.1 ya trae 5.6.4 y 5.4.3; al subir a esa versión
-             estos dos overrides sobran y hay que quitarlos. -->
-        <httpclient5.version>5.6.4</httpclient5.version>
-        <httpcore5.version>5.4.3</httpcore5.version>
-
-        <!-- Spring Boot 4.0.8 gestiona tomcat 11.0.24, con 3 CVEs CRITICAL
-             que el gate de Trivy detecta en la imagen y bloquean el deploy:
-
-               CVE-2026-65182 · CVE-2026-65905 · CVE-2026-68525   → fix en 11.0.25
-
-             4.1.1 también gestiona 11.0.24, así que subir el parent NO
-             resuelve esto: el override hace falta igualmente.
-
-             Subido a 11.0.26 (2026-09-15) porque 11.0.25 arrastraba a su vez
-             SNYK-JAVA-ORGAPACHETOMCATEMBED-20552494 (CRITICAL, Authentication
-             Bypass by Alternate Name, en tomcat-embed-websocket) más el resto
-             de la tanda que Tomcat lista como "Affects: 11.0.0-M1 to 11.0.25".
-             Mismo patrón que pasó con postgresql 42.7.11: arreglar un CVE
-             subiendo a una versión que ya tiene otro. Revisar cuando el parent
-             pase de 11.0.26. -->
-        <tomcat.version>11.0.26</tomcat.version>
+        <!-- Overrides del BOM por CVEs: ninguno a fecha de 2026-12-21.
+             Spring Boot 4.1.4 gestiona versiones iguales o mayores que todas
+             las que se fijaban aquí (postgresql 42.7.15, netty 4.2.22,
+             jackson 2.21.9 / 3.1.9, httpclient5 5.6.5, httpcore5 5.4.4,
+             tomcat 11.0.30), así que mantenerlas las habría degradado.
+             Si vuelve a hacer falta uno: fijar la propiedad del BOM (p. ej.
+             <netty.version>), no la librería que la arrastra, y quitarlo en
+             cuanto el parent lo supere. -->
         <!-- SonarCloud -->
         <sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>
         <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
