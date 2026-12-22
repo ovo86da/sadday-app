@@ -2,24 +2,40 @@
  * socios.spec.ts — CRUD de socios (rol Admin)
  *
  * Cubre:
- *   - Ver listado de socios con paginación
+ *   - Ver listado de socios
  *   - Buscar socios por nombre
- *   - Crear un socio nuevo (formulario completo)
- *   - Editar datos de un socio
- *   - Cambiar estado de habilitación
- *   - Eliminar el socio creado (cleanup)
+ *   - Alta de un socio: invitacion desde la interfaz → correo en mailpit →
+ *     registro completado con el enlace → aparece en el listado
+ *   - Editar el telefono de ese socio y que el cambio persista
+ *   - Eliminar ese socio
+ *
+ * La aplicacion no tiene alta directa de socios: "Invitar socio" envia un
+ * correo con un enlace y el socio no existe en la base hasta que la persona
+ * completa el registro (POST /registro/complete). Los tres tests de alta,
+ * edicion y borrado estuvieron en `fixme` porque daban por hecho un boton
+ * "Nuevo socio" que guardaba y listaba al momento.
+ *
+ * El registro se completa por API con el token del correo, no recorriendo el
+ * asistente de seis pasos: lo que este fichero prueba es la gestion de socios
+ * por la directiva, y el asistente merece sus propios tests.
  */
 
-import { test, expect, type Page } from "@playwright/test"
+import { test, expect, type Locator, type Page } from "@playwright/test"
 import { entrarComoAdmin } from "./login"
+import { apiComoAdmin, SELLO, ultimoCorreoPara, type Api } from "./api"
 
-// Datos del socio de test (único para no colisionar con datos reales)
+// Datos del socio de test. Unicos por ejecucion: cedula, correo y usuario son
+// unicos en la base, y con valores fijos la segunda pasada chocaba con lo que
+// dejara la primera si algo fallaba antes de borrarlo.
 const SOCIO_TEST = {
   nombre: "Test",
-  apellido: "Playwright",
-  cedula: "1799999901",                       // cédula ficticia
-  correo: "test.playwright@sadday-e2e.test",
+  apellido: `Playwright${SELLO}`,
+  cedula: String(Date.now()).slice(-10),       // 10 digitos, ficticia
+  correo: `e2e.socio.${SELLO}@sadday-e2e.test`,
+  usuario: `e2e.${SELLO}`,
+  clave: `E2e-${SELLO}-Clave!9`,                // usuario desechable, se borra al final
   telefono: "0991234567",
+  telefonoNuevo: "0997654321",
   fechaNacimiento: "1990-06-15",
 }
 
@@ -40,15 +56,55 @@ const SOCIO_TEST = {
 test.describe.configure({ mode: "serial" })
 
 let page: Page
+let api: Api
 
-test.beforeAll(async ({ browser }) => {
+test.beforeAll(async ({ browser, playwright }) => {
+  const request = await playwright.request.newContext({
+    baseURL: test.info().project.use.baseURL,
+  })
+  api = await apiComoAdmin(request)
+
   page = await browser.newPage()
   await entrarComoAdmin(page)
 })
 
+/**
+ * Red de seguridad: si un test fallo a medias, el socio o la invitacion de
+ * esta pasada se quedarian en la base. El camino normal los borra el ultimo
+ * test, por la interfaz; esto solo actua si no llego a hacerlo.
+ */
 test.afterAll(async () => {
-  await page.close()
+  await page?.close()
+  if (!api) return
+  const restos = await api.get(`/api/v1/socios?q=${SOCIO_TEST.cedula}`) as { content: { id: string }[] }
+  for (const { id } of restos.content) await api.delete(`/api/v1/socios/${id}`)
+  const invitaciones = await api.get("/api/v1/socios/invitaciones") as { id: string; correo: string }[]
+  for (const inv of invitaciones.filter((i) => i.correo === SOCIO_TEST.correo)) {
+    await api.delete(`/api/v1/socios/invitaciones/${inv.id}`)
+  }
+  await api.raw.dispose()
 })
+
+/**
+ * El campo de texto que sigue a la etiqueta `etiqueta` dentro de `contenedor`.
+ *
+ * No es `getByLabel` porque el formulario de socio no asocia sus <label> con
+ * sus <input> (ver el test "los campos del formulario de socio tienen etiqueta
+ * accesible", mas abajo): `getByLabel` no encuentra ninguno. Cuando se arregle,
+ * esto deberia volver a ser `contenedor.getByLabel(etiqueta)`.
+ */
+function campo(contenedor: Locator, etiqueta: RegExp): Locator {
+  return contenedor.locator("label").filter({ hasText: etiqueta })
+    .locator("xpath=following-sibling::input[1]")
+}
+
+/** Busca por apellido y devuelve la fila del socio de test. */
+async function filaDelSocio(): Promise<Locator> {
+  const searchInput = page.getByPlaceholder(/buscar/i)
+  await searchInput.fill(SOCIO_TEST.apellido)
+  await searchInput.press("Enter")
+  return page.getByRole("row").filter({ hasText: SOCIO_TEST.apellido })
+}
 
 test.beforeEach(async () => {
 
@@ -88,84 +144,135 @@ test("búsqueda filtra resultados", async () => {
   await expect(page.getByText(/no se encontraron/i)).not.toBeVisible({ timeout: 5_000 })
 })
 
-// ─── Crear socio ───────────────────────────────────────────────────────────────
+// ─── Accesibilidad del formulario ─────────────────────────────────────────────
 
-// Los tres de abajo no tienen un selector mal escrito: prueban un alta directa
-// de socio que la aplicacion no tiene. El boton real es "Invitar socio" y abre
-// "Invitar nuevo socio", de modo que el socio NO aparece en el listado al
-// guardar —queda como invitacion hasta que la persona se registra—. Y los de
-// editar y eliminar dependian de ese socio inexistente.
+// FALLO DE LA APLICACION, no del test. Marcado con `test.fail`: se ejecuta en
+// cada pasada y Playwright lo da por bueno mientras falle; cuando se arregle
+// pasara a rojo ("expected to fail, but passed") y habra que quitar la marca y
+// volver a usar `getByLabel` en el helper `campo`.
 //
-// Van con `fixme` y no con un skip condicional: `fixme` sale en el informe y se
-// ve que faltan. Reescribirlos es cubrir el flujo de invitacion de verdad
-// (invitar -> pestana Invitaciones -> correo en mailpit), que es otro trabajo.
-test.fixme("crear socio nuevo → aparece en listado", async () => {
-  await page.getByRole("button", { name: /nuevo socio/i }).click()
+// En frontend/src/pages/socios/socio-form-dialog.tsx, el componente `Field`
+// (al final del fichero) pinta `<Label>{label}</Label>` y debajo `<Input …/>`
+// sin `htmlFor` ni `id`. Ninguna etiqueta queda asociada a su campo:
+//   - Nombre, Apellido, Direccion y las fechas no tienen nombre accesible;
+//   - los tres "Telefono" del modo edicion (el del socio y los de los dos
+//     contactos de emergencia) se anuncian igual, con su placeholder
+//     "Ej: 0991234567".
+// Un lector de pantalla no puede rellenar este formulario con fiabilidad.
+test("los campos del formulario de socio tienen etiqueta accesible", async () => {
+  test.fail(true, "Fallo conocido de la aplicacion: Field de socio-form-dialog.tsx no asocia <label> e <input>")
 
-  const dialog = page.getByRole("dialog")
+  await page.getByRole("button", { name: /invitar socio/i }).click()
+  const dialog = page.getByRole("dialog", { name: /invitar nuevo socio/i })
   await expect(dialog).toBeVisible({ timeout: 5_000 })
 
-  // Datos personales
-  await dialog.getByLabel(/nombre/i).fill(SOCIO_TEST.nombre)
-  await dialog.getByLabel(/apellido/i).fill(SOCIO_TEST.apellido)
-  await dialog.getByLabel(/cédula/i).fill(SOCIO_TEST.cedula)
-  await dialog.getByLabel(/correo/i).fill(SOCIO_TEST.correo)
-  await dialog.getByLabel(/teléfono/i).fill(SOCIO_TEST.telefono)
-  await dialog.getByLabel(/nacimiento/i).fill(SOCIO_TEST.fechaNacimiento)
+  await expect(dialog.getByLabel(/cédula/i)).toBeVisible({ timeout: 2_000 })
+  await expect(dialog.getByLabel(/correo/i)).toBeVisible({ timeout: 2_000 })
+  await expect(dialog.getByLabel(/teléfono/i)).toBeVisible({ timeout: 2_000 })
+})
 
-  await dialog.getByRole("button", { name: /guardar|crear/i }).click()
+// ─── Alta: invitar → registrarse → aparece ────────────────────────────────────
 
-  // El dialog debe cerrarse y mostrar un toast de éxito
+test("crear socio nuevo → aparece en listado", async () => {
+  // 1. La directiva invita
+  await page.getByRole("button", { name: /invitar socio/i }).click()
+  const dialog = page.getByRole("dialog", { name: /invitar nuevo socio/i })
+  await expect(dialog).toBeVisible({ timeout: 5_000 })
+
+  await campo(dialog, /^cédula/i).fill(SOCIO_TEST.cedula)
+  await campo(dialog, /^correo/i).fill(SOCIO_TEST.correo)
+  await campo(dialog, /^teléfono/i).fill(SOCIO_TEST.telefono)
+
+  const invitacion = page.waitForResponse(
+    (r) => /\/v1\/socios$/.test(new URL(r.url()).pathname) && r.request().method() === "POST")
+  await dialog.getByRole("button", { name: /enviar invitación/i }).click()
+  expect((await invitacion).status(), "alta de la invitacion").toBe(201)
   await expect(dialog).not.toBeVisible({ timeout: 8_000 })
 
-  // Buscar el socio creado en el listado
-  const searchInput = page.getByPlaceholder(/buscar/i)
-  await searchInput.fill(SOCIO_TEST.apellido)
-  await searchInput.press("Enter")
+  // Hasta que no se registra NO es un socio: no sale en el listado, sale en
+  // "Invitaciones pendientes". Es justo lo que el test antiguo no sabia.
+  await page.getByRole("tab", { name: /invitaciones pendientes/i }).click()
+  await expect(page.getByRole("row").filter({ hasText: SOCIO_TEST.correo })).toBeVisible({ timeout: 8_000 })
 
-  await expect(page.getByText(SOCIO_TEST.apellido)).toBeVisible({ timeout: 5_000 })
+  // 2. La persona recibe el correo y completa el registro con su enlace
+  const correo = await ultimoCorreoPara(api.raw, SOCIO_TEST.correo)
+  const token = /registro\/completar\?token=([^"'&\s<]+)/.exec(correo)?.[1]
+  expect(token, "enlace de registro en el correo de invitacion").toBeTruthy()
+
+  const registro = await api.raw.post("/api/v1/registro/complete", {
+    data: {
+      token: decodeURIComponent(token!),
+      nombre: SOCIO_TEST.nombre,
+      apellido: SOCIO_TEST.apellido,
+      fechaNacimiento: SOCIO_TEST.fechaNacimiento,
+      username: SOCIO_TEST.usuario,
+      password: SOCIO_TEST.clave,
+      confirmPassword: SOCIO_TEST.clave,
+    },
+  })
+  expect(registro.status(), `completar registro: ${await registro.text()}`).toBe(200)
+
+  // 3. Ahora si es socio y sale en el listado, con la cedula de la invitacion
+  await page.reload()
+  await expect(page.getByRole("heading", { level: 1, name: /socios/i })).toBeVisible({ timeout: 8_000 })
+  const fila = await filaDelSocio()
+  await expect(fila).toHaveCount(1, { timeout: 8_000 })
+  await expect(fila).toContainText(SOCIO_TEST.cedula)
 })
 
 // ─── Editar socio ─────────────────────────────────────────────────────────────
 
-test.fixme("editar socio → cambio de teléfono se guarda", async () => {
-  // Buscar el socio de test
-  const searchInput = page.getByPlaceholder(/buscar/i)
-  await searchInput.fill(SOCIO_TEST.apellido)
-  await searchInput.press("Enter")
+test("editar socio → cambio de teléfono se guarda", async () => {
+  const row = await filaDelSocio()
+  await expect(row).toHaveCount(1, { timeout: 8_000 })
+  await row.getByRole("button", { name: /^editar$/i }).click()
 
-  // Abrir detalle y luego editar
-  const row = page.getByRole("row").filter({ hasText: SOCIO_TEST.apellido }).first()
-  await expect(row).toBeVisible({ timeout: 5_000 })
-
-  await row.getByRole("button", { name: /editar/i }).click()
-
-  const dialog = page.getByRole("dialog")
+  const dialog = page.getByRole("dialog", { name: /editar socio/i })
   await expect(dialog).toBeVisible({ timeout: 5_000 })
 
-  // Cambiar teléfono
-  const telefonoInput = dialog.getByLabel(/teléfono/i)
-  await telefonoInput.clear()
-  await telefonoInput.fill("0997654321")
+  // Hay tres "Telefono" (el del socio y los de dos contactos de emergencia):
+  // el del socio es el del grupo "Datos Personales".
+  const personales = dialog.getByRole("group", { name: /datos personales/i })
+  const telefono = campo(personales, /^teléfono$/i)
+  // El formulario se rellena cuando llega el detalle: sin esperar, el clear()
+  // se hace sobre un campo vacio que luego se sobreescribe con el valor viejo.
+  await expect(telefono).toHaveValue(SOCIO_TEST.telefono, { timeout: 8_000 })
+  await telefono.clear()
+  await telefono.fill(SOCIO_TEST.telefonoNuevo)
 
-  await dialog.getByRole("button", { name: /guardar|actualizar/i }).click()
+  const guardado = page.waitForResponse(
+    (r) => /\/v1\/socios\/[0-9a-f-]{36}$/.test(r.url()) && r.request().method() === "PUT")
+  await dialog.getByRole("button", { name: /guardar cambios/i }).click()
+  expect((await guardado).status(), "PUT del socio").toBe(200)
   await expect(dialog).not.toBeVisible({ timeout: 8_000 })
+
+  // Que se haya guardado de verdad: recargar (sin cache de la pagina) y
+  // volver a abrir el formulario. Antes el test solo esperaba a que el dialogo
+  // se cerrara, que pasa igual si el PUT falla y nadie mira el toast.
+  await page.reload()
+  const recargada = await filaDelSocio()
+  await expect(recargada).toHaveCount(1, { timeout: 8_000 })
+  await recargada.getByRole("button", { name: /^editar$/i }).click()
+  const otraVez = page.getByRole("dialog", { name: /editar socio/i })
+  await expect(campo(otraVez.getByRole("group", { name: /datos personales/i }), /^teléfono$/i))
+    .toHaveValue(SOCIO_TEST.telefonoNuevo, { timeout: 8_000 })
+  await otraVez.getByRole("button", { name: /^cancelar$/i }).click()
 })
 
 // ─── Eliminar socio (cleanup) ──────────────────────────────────────────────────
 
-test.fixme("eliminar socio de test → ya no aparece en listado", async () => {
-  const searchInput = page.getByPlaceholder(/buscar/i)
-  await searchInput.fill(SOCIO_TEST.apellido)
-  await searchInput.press("Enter")
+test("eliminar socio de test → ya no aparece en listado", async () => {
+  const row = await filaDelSocio()
+  await expect(row).toHaveCount(1, { timeout: 8_000 })
 
-  const row = page.getByRole("row").filter({ hasText: SOCIO_TEST.apellido }).first()
-  await expect(row).toBeVisible({ timeout: 5_000 })
+  // El borrado pide confirmacion con un confirm() nativo. `once` y no `on`:
+  // un manejador permanente aceptaria tambien cualquier confirm posterior.
+  page.once("dialog", (d) => d.accept())
+  const borrado = page.waitForResponse(
+    (r) => /\/v1\/socios\/[0-9a-f-]{36}$/.test(r.url()) && r.request().method() === "DELETE")
+  await row.getByRole("button", { name: /^eliminar$/i }).click()
+  expect((await borrado).status(), "DELETE del socio").toBe(204)
 
-  // Hacer click en eliminar y confirmar el dialog nativo del browser
-  page.on("dialog", (d) => d.accept())
-  await row.getByRole("button", { name: /eliminar/i }).click()
-
-  // Verificar que ya no aparece
-  await expect(page.getByText(SOCIO_TEST.apellido)).not.toBeVisible({ timeout: 8_000 })
+  await expect(row).toHaveCount(0, { timeout: 8_000 })
+  await expect(page.getByText(/no se encontraron socios/i)).toBeVisible({ timeout: 8_000 })
 })

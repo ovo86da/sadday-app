@@ -1,4 +1,15 @@
 import { expect, type Page } from "@playwright/test"
+import dotenv from "dotenv"
+import path from "path"
+import { e2eDir } from "./dirname"
+
+// Las credenciales se cargan aqui, en el modulo que las lee, y no en cada spec.
+// Antes solo lo hacian auth.spec.ts y rutas.spec.ts, y el resto funcionaba de
+// rebote: en una ejecucion completa alguno de esos dos ya habia rellenado
+// process.env. Ejecutar `salidas.spec.ts` (o socios, o informes) solo, que es
+// justo lo que se hace al arreglar un test, fallaba con "Faltan
+// E2E_SOCIO_USERNAME" aunque .env.e2e estuviera bien.
+dotenv.config({ path: path.resolve(e2eDir, "../.env.e2e"), quiet: true })
 
 /**
  * Entra por la interfaz y espera a estar dentro.

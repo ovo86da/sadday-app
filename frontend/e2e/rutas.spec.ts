@@ -161,12 +161,12 @@ test("un socio puede subir un track y aparece clasificado como tal", async () =>
   await expect(page.getByText(/tracks gpx/i).first()).toBeVisible()
 })
 
-// ─── Pendientes de afinar ──────────────────────────────────────────────────────
+// ─── Rechazo, descarga y reemplazo ─────────────────────────────────────────────
 //
-// Los tres de abajo quedan marcados con `fixme`: la funcionalidad esta
-// verificada a mano y por API, pero el selector todavia no acierta y dejarlos
-// en rojo convertiria la suite en ruido que se acaba ignorando. Se activan
-// quitando el `.fixme`.
+// Estos tres estuvieron en `fixme` con la excusa de que "el selector todavia no
+// acierta". No era el selector: eran fallos de la aplicacion (la descarga sin
+// cabecera Authorization, el dialogo de reemplazo fuera del portal de Radix).
+// Ya corren en cada pasada.
 
 test("un PDF marcado como track se rechaza, y dice por que", async () => {
   await abrirPrimeraRuta(page)
