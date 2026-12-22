@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -42,6 +43,7 @@ class EstadisticaIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired PasswordEncoder       passwordEncoder;
     @Autowired UsuarioAuthRepository usuarioAuthRepository;
+    @Autowired JdbcTemplate          jdbc;
 
     private static final UUID ADMIN_ID     = UUID.fromString("00000000-0000-4000-b000-000000000001");
     private static final UUID DIRECTIVO_ID = UUID.fromString("00000000-0000-4000-b000-000000000002");
@@ -142,6 +144,36 @@ class EstadisticaIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.data.totalParticipaciones").value(0))
                 .andExpect(jsonPath("$.data.totalCumbresLogradas").value(0))
                 .andExpect(jsonPath("$.data.historial").isEmpty());
+    }
+
+    /**
+     * Las salidas sin ruta (una reunión, una cena del club) también cuentan.
+     *
+     * <p>El historial se cargaba con un join interno con la ruta y las perdía:
+     * el socio inscrito volvía a ver "Inscribirse" y no podía cancelar.
+     */
+    @Test
+    @DisplayName("GET /estadisticas/socios/{id} — salida sin ruta aparece en el historial")
+    void historial_salidaSinRuta_apareceSinRuta() throws Exception {
+        UUID salidaSinRuta = UUID.randomUUID();
+        jdbc.update("INSERT INTO salida (id, nombre, fecha_inicio, hora_encuentro_club, fecha_fin, "
+                        + "ruta_id, publico_objetivo_id, formato_salida_id, "
+                        + "estado, creado_por_id, created_at, updated_at) "
+                        + "VALUES (?, 'Cena del club', '2027-02-01', '20:00:00', '2027-02-01', "
+                        + "NULL, 'PO001', 'FS003', 'PLANIFICADA', ?, NOW(), NOW())",
+                salidaSinRuta, ADMIN_ID);
+        jdbc.update("INSERT INTO salida_participantes (salida_id, socio_id, estado_inscripcion, created_at, updated_at) "
+                        + "VALUES (?, ?, 'INSCRITO', NOW(), NOW())",
+                salidaSinRuta, SOCIO_ID);
+        String token = obtenerToken("socio.test");
+
+        mockMvc.perform(get("/api/v1/estadisticas/socios/" + SOCIO_ID)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalParticipaciones").value(1))
+                .andExpect(jsonPath("$.data.historial[0].salidaNombre").value("Cena del club"))
+                .andExpect(jsonPath("$.data.historial[0].rutaNombre").doesNotExist())
+                .andExpect(jsonPath("$.data.historial[0].mountainNombre").doesNotExist());
     }
 
     // =========================================================================

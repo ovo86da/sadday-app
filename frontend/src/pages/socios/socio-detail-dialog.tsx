@@ -702,7 +702,9 @@ export function SocioDetailDialog({ open, onClose, socioId }: Props) {
                                   </p>
                                 </div>
                                 <p className="text-xs text-muted-foreground">
-                                  {formatDate(h.fecha)} · {h.mountainNombre} ({h.mountainAltitud} m)
+                                  {formatDate(h.fecha)}
+                                  {h.mountainNombre && ` · ${h.mountainNombre}`}
+                                  {h.mountainAltitud != null && ` (${h.mountainAltitud} m)`}
                                 </p>
                                 {Array.isArray(h.dignidades) && h.dignidades.length > 0 && (
                                   <div className="mt-1 flex flex-wrap gap-1">

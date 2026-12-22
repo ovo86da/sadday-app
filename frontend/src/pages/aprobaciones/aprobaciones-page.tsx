@@ -75,11 +75,11 @@ function HistorialContent({ data }: { data: SocioHistorialResponse }) {
             <TableBody>
               {data.historial.map((h) => (
                 <TableRow key={h.participanteId}>
-                  <TableCell className="font-medium">{h.mountainNombre}</TableCell>
+                  <TableCell className="font-medium">{h.mountainNombre ?? "—"}</TableCell>
                   <TableCell className="text-right tabular-nums text-muted-foreground text-xs">
-                    {h.mountainAltitud > 0 ? `${h.mountainAltitud} m` : "—"}
+                    {h.mountainAltitud ? `${h.mountainAltitud} m` : "—"}
                   </TableCell>
-                  <TableCell className="text-xs">{h.rutaNombre}</TableCell>
+                  <TableCell className="text-xs">{h.rutaNombre ?? "Sin ruta"}</TableCell>
                   <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                     {formatFechaHistorial(h.fecha)}
                   </TableCell>

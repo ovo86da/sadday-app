@@ -167,24 +167,12 @@ test("inscribirse en salida disponible y verificar estado", async () => {
   await expect(recargada.getByRole("button", { name: /^inscribirse$/i })).toHaveCount(0)
 })
 
-// FALLO DE LA APLICACION, no del test. Marcado con `test.fail`: se ejecuta en
-// cada pasada y Playwright lo da por bueno mientras falle; el dia que se
-// arregle el backend pasara a rojo ("expected to fail, but passed") y habra que
-// quitar la marca. No es un `fixme`: un fixme no se ejecuta y no avisaria.
-//
-// El historial del socio (GET /estadisticas/socios/{id}) se carga con
-//   SalidaParticipanteRepository.findBySocioIdAndEstadoInscripcionNotFetch
-//   (backend/src/main/java/com/sadday/app/salidas/repository/SalidaParticipanteRepository.java:37)
-// que hace `JOIN FETCH s.ruta r`: un join interno. Las salidas sin ruta —que el
-// formulario permite crear y la columna salida.ruta_id admite NULL— quedan
-// fuera del historial. La tarjeta decide el boton con ese historial, asi que
-// tras recargar vuelve a ofrecer "Inscribirse" a quien ya esta inscrito (y el
-// backend contesta 409 "El socio ya está inscrito en esta salida"), y el socio
-// no tiene forma de cancelar. Tampoco cuentan en "Mis salidas".
-// Arreglo probable: `LEFT JOIN FETCH s.ruta r`.
+// Las salidas sin ruta (una reunion, una cena del club) son validas: el
+// formulario permite crearlas y salida.ruta_id admite NULL. El historial del
+// socio, del que la tarjeta saca si ya esta inscrito, las perdia por un join
+// interno con la ruta; tras recargar volvia a ofrecer "Inscribirse" y el socio
+// no podia cancelar. Este test lo vigila.
 test("inscripcion en salida sin ruta persiste tras recargar", async () => {
-  test.fail(true, "Fallo conocido de la aplicacion: el historial del socio omite las salidas sin ruta (JOIN FETCH s.ruta)")
-
   await inscribirseEn(SIN_RUTA)
 
   await page.reload()
