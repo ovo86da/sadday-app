@@ -431,6 +431,69 @@ class SalidaIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.data.socioId").value(SOCIO_ID.toString()));
     }
 
+    // ── FR-029: el formato decide si una salida sin ruta comprueba el nivel ──
+
+    /** Crea una salida PLANIFICADA con la ruta y el formato dados (los dos pueden ser null). */
+    private UUID crearSalida(Integer rutaId, String formatoId) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO salida (id, nombre, fecha_inicio, hora_encuentro_club, fecha_fin, "
+                        + "ruta_id, publico_objetivo_id, formato_salida_id, "
+                        + "capacidad_maxima, estado, creado_por_id, created_at, updated_at) "
+                        + "VALUES (?, 'Salida FR-029', '2027-03-01', '19:00:00', '2027-03-01', "
+                        + "?, 'PO001', ?, 20, 'PLANIFICADA', ?, NOW(), NOW())",
+                id, rutaId, formatoId, ADMIN_ID);
+        return id;
+    }
+
+    /** El socio de prueba (Principiante, perfil completo) se inscribe a sí mismo. */
+    private org.springframework.test.web.servlet.ResultActions socioSeInscribeEn(UUID salidaId) throws Exception {
+        return mockMvc.perform(post("/api/v1/salidas/" + salidaId + "/inscripciones")
+                .header("Authorization", "Bearer " + obtenerToken("socio.test"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new InscribirRequest(SOCIO_ID))));
+    }
+
+    @Test
+    @DisplayName("FR-029 — cena sin ruta (Evento social) → INSCRITO, sin firmas")
+    void inscribir_sinRuta_eventoSocial_entraDirecto() throws Exception {
+        socioSeInscribeEn(crearSalida(null, "FS003"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.estadoInscripcion").value("INSCRITO"))
+                .andExpect(jsonPath("$.data.evaluacionNivel.apto").value(true))
+                .andExpect(jsonPath("$.data.evaluacionNivel.hallazgos").isEmpty());
+    }
+
+    @Test
+    @DisplayName("FR-029 — entrenamiento sin ruta → PENDIENTE_APROBACION")
+    void inscribir_sinRuta_entrenamiento_quedaPendiente() throws Exception {
+        socioSeInscribeEn(crearSalida(null, "FS004"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.estadoInscripcion").value("PENDIENTE_APROBACION"))
+                .andExpect(jsonPath("$.data.evaluacionNivel.hallazgos[0].tipo").value("SIN_COMPROBAR"));
+    }
+
+    @Test
+    @DisplayName("FR-029 — sin ruta y sin formato → PENDIENTE_APROBACION")
+    void inscribir_sinRuta_sinFormato_quedaPendiente() throws Exception {
+        socioSeInscribeEn(crearSalida(null, null))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.estadoInscripcion").value("PENDIENTE_APROBACION"));
+    }
+
+    /**
+     * Con ruta manda la ruta, aunque el formato diga «Evento social». Si no, bastaría
+     * cambiar el formato para saltarse la comprobación de una salida de montaña.
+     */
+    @Test
+    @DisplayName("FR-029 — con ruta y formato Evento social → manda la ruta, PENDIENTE_APROBACION")
+    void inscribir_conRuta_eventoSocial_mandaLaRuta() throws Exception {
+        // La ruta 5000 excede lo que permite un Principiante (ver el test de arriba).
+        socioSeInscribeEn(crearSalida(RUTA_ID, "FS003"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.estadoInscripcion").value("PENDIENTE_APROBACION"))
+                .andExpect(jsonPath("$.data.evaluacionNivel.apto").value(false));
+    }
+
     @Test
     @DisplayName("POST /inscripciones — Socio intenta inscribir a otro → 403")
     void inscribir_otroSocio_sinPermisos_returns403() throws Exception {

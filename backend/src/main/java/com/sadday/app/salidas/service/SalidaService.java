@@ -356,7 +356,7 @@ public class SalidaService {
         boolean minimoNoAlcanzado = nivelMinimo != null
                 && (nivelSocio == null || nivelSocio.getNivel() < nivelMinimo.getNivel());
 
-        EvaluacionNivelResponse evaluacion = nivelRutaService.evaluar(salida.getRuta(), nivelSocio);
+        EvaluacionNivelResponse evaluacion = evaluarNivel(salida, nivelSocio);
 
         if (minimoNoAlcanzado || !evaluacion.apto()) {
             estadoInicial = EstadoInscripcion.PENDIENTE_APROBACION;
@@ -590,7 +590,7 @@ public class SalidaService {
                             p.getRiesgoAprobadoPorDirectivo() != null,
                             p.getRiesgoAprobadoPorJefe() != null,
                             salidasConJefe.contains(p.getSalida().getId()),
-                            nivelRutaService.evaluar(p.getSalida().getRuta(), nivelSocio)
+                            evaluarNivel(p.getSalida(), nivelSocio)
                     );
                 })
                 .toList();
@@ -898,6 +898,27 @@ public class SalidaService {
         return toParticipanteResponse(participanteRepository.save(participante), dignidades, salida.getNivelMinimoRequerido());
     }
 
+    /**
+     * El único punto que decide cómo se evalúa el nivel para una salida.
+     *
+     * <p>Sin ruta no hay dificultad que comparar, y por FR-028 eso frena. Pero si
+     * el formato de la salida no es de montaña —reunión, evento social, paseo—
+     * no hay nada que comprobar, y pedir dos firmas para ir a cenar no protege a
+     * nadie (FR-029). Con ruta manda la ruta, sea cual sea el formato: así no se
+     * puede esquivar la comprobación cambiando el formato. Sin formato, frena.
+     *
+     * <p>Lo usan la inscripción, las aprobaciones pendientes y la respuesta de cada
+     * participante: lo que se decide al inscribir y lo que ve quien aprueba no
+     * pueden discrepar.
+     */
+    private EvaluacionNivelResponse evaluarNivel(Salida salida, ClasificacionSocio nivelSocio) {
+        FormatoSalida formato = salida.getFormatoSalida();
+        if (salida.getRuta() == null && formato != null && !formato.isExigeComprobarNivel()) {
+            return new EvaluacionNivelResponse(true, List.of());
+        }
+        return nivelRutaService.evaluar(salida.getRuta(), nivelSocio);
+    }
+
     private boolean tieneRolPrivilegiado() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null) return false;
@@ -1122,7 +1143,7 @@ public class SalidaService {
         // ruta se corrige, quien aprueba ve el estado de ahora; una copia guardada
         // en la fila envejecería en silencio y es justo el dato con el que se decide.
         EvaluacionNivelResponse evaluacion =
-                nivelRutaService.evaluar(p.getSalida().getRuta(), nivelSocio);
+                evaluarNivel(p.getSalida(), nivelSocio);
 
         return new ParticipanteResponse(
                 p.getId(),

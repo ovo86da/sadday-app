@@ -20,4 +20,13 @@ public class FormatoSalida {
 
     @Column(nullable = false)
     private Short orden;
+
+    /**
+     * Solo cuenta si la salida no tiene ruta: si es false, la inscripción no
+     * espera las dos firmas por nivel (reunión, evento social, paseo). Con ruta
+     * manda la ruta, sea cual sea el formato. Ver FR-029.
+     */
+    @Column(name = "exige_comprobar_nivel", nullable = false)
+    @Builder.Default
+    private boolean exigeComprobarNivel = true;
 }
