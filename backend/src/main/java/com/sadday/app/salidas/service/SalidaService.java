@@ -313,16 +313,19 @@ public class SalidaService {
                     "Socio requiere re-inscripción antes de participar en salidas.");
         }
 
-        // Verificación de perfil completo — solo para auto-inscripción (socios sin rol privilegiado)
-        if (!tieneRolPrivilegiado()) {
-            var profileStatus = profileCompletionService.getStatus(socio.getId());
-            if (!profileStatus.canEnrollActivities()) {
-                documentAuditService.log(AuditAction.ACTIVITY_ENROLLMENT_BLOCKED, "salida", salidaId,
-                        null, null, Map.of("reason", "PROFILE_INCOMPLETE", "socioId", socio.getId().toString()));
-                throw new BusinessException(ErrorCode.PROFILE_INCOMPLETE,
-                        "Perfil incompleto. Requisitos faltantes: " +
-                        String.join("; ", profileStatus.missingRequirements()));
-            }
+        // Verificación de perfil completo, que incluye haber aceptado los documentos
+        // legales obligatorios. Se mira el perfil del socio INSCRITO, no el rol de
+        // quien inscribe: antes solo se comprobaba en la auto-inscripción, y un
+        // Directivo, Secretaria o Admin podía apuntar a un socio que no había
+        // aceptado la política. La regla es que nadie entra en una salida sin
+        // haberla aceptado, la inscriba quien la inscriba.
+        var profileStatus = profileCompletionService.getStatus(socio.getId());
+        if (!profileStatus.canEnrollActivities()) {
+            documentAuditService.log(AuditAction.ACTIVITY_ENROLLMENT_BLOCKED, "salida", salidaId,
+                    null, null, Map.of("reason", "PROFILE_INCOMPLETE", "socioId", socio.getId().toString()));
+            throw new BusinessException(ErrorCode.PROFILE_INCOMPLETE,
+                    "Perfil incompleto. Requisitos faltantes: " +
+                    String.join("; ", profileStatus.missingRequirements()));
         }
 
         // Verificación de aceptación de documento de riesgos — solo para socios sin rol privilegiado
