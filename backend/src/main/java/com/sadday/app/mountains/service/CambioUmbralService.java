@@ -226,7 +226,7 @@ public class CambioUmbralService {
     // =========================================================================
 
     private AccesoNivelCambioPendiente buscarPendiente(UUID id) {
-        AccesoNivelCambioPendiente c = cambioRepository.findById(id)
+        AccesoNivelCambioPendiente c = cambioRepository.findConEscalasById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
                         "Cambio no encontrado"));
         if (!c.estaPendiente()) {
