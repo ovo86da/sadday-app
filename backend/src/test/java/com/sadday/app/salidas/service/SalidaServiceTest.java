@@ -6,6 +6,8 @@ import com.sadday.app.mountains.repository.RutaRepository;
 import com.sadday.app.mountains.dto.EvaluacionNivelResponse;
 import com.sadday.app.mountains.service.NivelRutaService;
 import com.sadday.app.mountains.service.RutaDocumentoService;
+import com.sadday.app.profile.dto.ProfileCompletionStatusResponse;
+import com.sadday.app.profile.service.ProfileCompletionService;
 import com.sadday.app.salidas.dto.*;
 import com.sadday.app.salidas.entity.*;
 import com.sadday.app.security.jwt.SaddayAuthDetails;
@@ -61,6 +63,7 @@ class SalidaServiceTest {
     @Mock RutaDocumentoService                rutaDocumentoService;
     @Mock DocumentAuditService                documentAuditService;
     @Mock NivelRutaService                    nivelRutaService;
+    @Mock ProfileCompletionService            profileCompletionService;
 
     @InjectMocks SalidaService service;
 
@@ -72,6 +75,17 @@ class SalidaServiceTest {
      * prueban la matriz están en {@code NivelRutaServiceTest} y en el de
      * integración, que la ejercita de verdad contra la base.
      */
+    /**
+     * Por defecto el socio tiene el perfil completo. El perfil se comprueba en
+     * toda inscripción, la haga quien la haga; los tests que lo prueban de
+     * verdad están en {@code SalidaIntegrationTest}.
+     */
+    @org.junit.jupiter.api.BeforeEach
+    void perfilCompleto() {
+        when(profileCompletionService.getStatus(any())).thenReturn(new ProfileCompletionStatusResponse(
+                true, true, java.util.List.of(), java.util.List.of(), java.util.List.of()));
+    }
+
     @org.junit.jupiter.api.BeforeEach
     void matrizNoObjeta() {
         when(nivelRutaService.evaluar(any(), any()))

@@ -102,16 +102,19 @@ public class EstadisticaService {
                             .toList();
                     InformeSalida informe = informesPorSalida.get(salida.getId());
                     boolean esJefe = dignidadesNombres.contains("Jefe de Salida");
+                    // La ruta es opcional: una reunión o una cena del club no la tienen.
+                    var ruta = salida.getRuta();
+                    var mountain = ruta != null ? ruta.getMountain() : null;
                     return new SalidaHistorialItem(
                             p.getId(),
                             salida.getId(),
                             salida.getNombre(),
                             salida.getFechaInicio(),
-                            salida.getRuta().getMountain() != null ? salida.getRuta().getMountain().getNombre() : null,
-                            salida.getRuta().getMountain() != null ? salida.getRuta().getMountain().getAltitud() : null,
-                            salida.getRuta().getNombre(),
-                            salida.getRuta().getTipoActividad() != null ? salida.getRuta().getTipoActividad().name() : null,
-                            salida.getRuta().getNivelMinimoSocio() != null ? salida.getRuta().getNivelMinimoSocio().getNombre() : null,
+                            mountain != null ? mountain.getNombre() : null,
+                            mountain != null ? mountain.getAltitud() : null,
+                            ruta != null ? ruta.getNombre() : null,
+                            ruta != null && ruta.getTipoActividad() != null ? ruta.getTipoActividad().name() : null,
+                            ruta != null && ruta.getNivelMinimoSocio() != null ? ruta.getNivelMinimoSocio().getNombre() : null,
                             p.getEstadoInscripcion(),
                             salida.getEstado(),
                             esJefe,

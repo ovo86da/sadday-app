@@ -31,10 +31,12 @@ public interface SalidaParticipanteRepository extends JpaRepository<SalidaPartic
     /**
      * Igual que {@link #findBySocioIdAndEstadoInscripcionNot} pero con fetch join
      * de salida → ruta → mountain para evitar N+1 en el historial del socio.
+     * La ruta va con LEFT JOIN: es opcional (reuniones, cenas del club) y un
+     * join interno dejaba esas salidas fuera del historial.
      */
     @Query("SELECT p FROM SalidaParticipante p " +
            "JOIN FETCH p.salida s " +
-           "JOIN FETCH s.ruta r " +
+           "LEFT JOIN FETCH s.ruta r " +
            "LEFT JOIN FETCH r.mountain " +
            "WHERE p.socio.id = :socioId AND p.estadoInscripcion <> :estado")
     List<SalidaParticipante> findBySocioIdAndEstadoInscripcionNotFetch(

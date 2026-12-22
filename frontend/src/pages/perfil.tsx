@@ -1795,7 +1795,7 @@ export function PerfilPage() {
                     >
                       <div>
                         <p className="text-sm font-bold text-foreground">{h.salidaNombre}</p>
-                        <p className="text-xs font-medium text-muted-foreground mt-0.5">{h.mountainNombre} · {formatDateShort(h.fecha)}</p>
+                        <p className="text-xs font-medium text-muted-foreground mt-0.5">{[h.mountainNombre, formatDateShort(h.fecha)].filter(Boolean).join(" · ")}</p>
                       </div>
                       <ArrowRight className="h-4 w-4 shrink-0 text-yellow-500/50" />
                     </li>
@@ -1853,7 +1853,7 @@ export function PerfilPage() {
                                 <p className="truncate text-sm font-bold text-foreground">{h.salidaNombre}</p>
                               </div>
                               <p className="text-xs font-medium text-muted-foreground mt-0.5">
-                                {formatDateShort(h.fecha)} · {h.mountainNombre}
+                                {[formatDateShort(h.fecha), h.mountainNombre].filter(Boolean).join(" · ")}
                               </p>
                             </div>
                             <Badge variant={ESTADO_VARIANT[h.estadoInscripcion] ?? "outline"} className="shrink-0 text-[10px] uppercase tracking-wider font-bold">

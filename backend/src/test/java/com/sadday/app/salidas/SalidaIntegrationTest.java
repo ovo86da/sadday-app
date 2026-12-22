@@ -14,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.jdbc.Sql;
@@ -47,6 +48,7 @@ class SalidaIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired PasswordEncoder       passwordEncoder;
     @Autowired UsuarioAuthRepository usuarioAuthRepository;
+    @Autowired JdbcTemplate          jdbc;
 
     private static final UUID ADMIN_ID     = UUID.fromString("00000000-0000-4000-b000-000000000001");
     private static final UUID DIRECTIVO_ID = UUID.fromString("00000000-0000-4000-b000-000000000002");
@@ -386,6 +388,47 @@ class SalidaIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.data.estadoInscripcion").value("INSCRITO"))
                 .andExpect(jsonPath("$.data.evaluacionNivel.apto").value(true))
                 .andExpect(jsonPath("$.data.evaluacionNivel.hallazgos").isEmpty());
+    }
+
+    /**
+     * Nadie entra en una salida sin haber aceptado la política, lo inscriba
+     * quien lo inscriba.
+     *
+     * <p>Antes el perfil solo se comprobaba cuando el socio se inscribía a sí
+     * mismo: un Directivo, Secretaria o Admin podía apuntar a un socio que no
+     * había aceptado los documentos legales obligatorios. Se le borran las
+     * aceptaciones al socio de prueba y lo intenta el Directivo.
+     */
+    @Test
+    @DisplayName("POST /inscripciones — Directivo inscribe a socio sin la política aceptada → 403")
+    void inscribir_directivoInscribeASocioSinPolitica_returns403() throws Exception {
+        jdbc.update("DELETE FROM legal_document_acceptances WHERE socio_id = ?", SOCIO_ID);
+        String token = obtenerToken("directivo.test");
+
+        mockMvc.perform(post("/api/v1/salidas/" + SALIDA_PLANIFICADA + "/inscripciones")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new InscribirRequest(SOCIO_ID))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message", containsString("Perfil incompleto")));
+    }
+
+    /**
+     * El contrapunto del anterior: con la política aceptada, el Directivo sí
+     * puede inscribirlo. Sin este test, el 403 de arriba podría venir de
+     * cualquier otra cosa.
+     */
+    @Test
+    @DisplayName("POST /inscripciones — Directivo inscribe a socio con perfil completo → 201")
+    void inscribir_directivoInscribeASocioConPerfilCompleto_returns201() throws Exception {
+        String token = obtenerToken("directivo.test");
+
+        mockMvc.perform(post("/api/v1/salidas/" + SALIDA_PLANIFICADA + "/inscripciones")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new InscribirRequest(SOCIO_ID))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.socioId").value(SOCIO_ID.toString()));
     }
 
     @Test

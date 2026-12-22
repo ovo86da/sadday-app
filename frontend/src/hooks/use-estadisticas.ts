@@ -77,9 +77,10 @@ export interface SalidaHistorialItem {
   salidaId: string
   salidaNombre: string
   fecha: string
-  mountainNombre: string
-  mountainAltitud: number
-  rutaNombre: string
+  // Null en las salidas sin ruta (una reunión, una cena del club).
+  mountainNombre: string | null
+  mountainAltitud: number | null
+  rutaNombre: string | null
   estadoInscripcion: string
   estadoSalida: string
   esJefeSalida: boolean

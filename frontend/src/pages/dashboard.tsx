@@ -231,7 +231,7 @@ function JefeSalidaWidget() {
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-foreground">{h.salidaNombre}</p>
-                  <p className="text-xs font-medium text-muted-foreground">{h.mountainNombre}</p>
+                  <p className="text-xs font-medium text-muted-foreground">{h.mountainNombre ?? "Sin ruta"}</p>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-sm font-bold text-foreground">{formatDate(h.fecha)}</p>
