@@ -847,7 +847,7 @@ export function SalidaDetailDialog({ open, onClose, salidaId }: Props) {
                         </Button>
                       ) : (
                         <span className="text-xs text-muted-foreground italic">
-                          No se puede cancelar (menos de 48 h)
+                          Ya no se puede cancelar a menos de 48 h del evento
                         </span>
                       )}
                     </div>

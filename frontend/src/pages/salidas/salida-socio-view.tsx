@@ -242,6 +242,11 @@ export function ProximasSalidasTab() {
       return false
     })()
 
+    // Por qué no hay botón de cancelar: el socio tiene que saberlo sin entrar.
+    const motivoNoCancelable = inscripcionesCerradas
+      ? "Inscripciones cerradas, ya no se puede cancelar"
+      : "Ya no se puede cancelar a menos de 48 h del evento"
+
     const handleInscribirse = () => {
       if (nivelInsuficiente) {
         setConfirmOpen(true)
@@ -282,11 +287,8 @@ export function ProximasSalidasTab() {
           )
         }
         return (
-          <span
-            className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"
-            title="Una inscripción confirmada no se puede cancelar en las 48 horas previas a la salida ni con las inscripciones cerradas"
-          >
-            <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito · ya no se puede cancelar
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+            <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito · {motivoNoCancelable}
           </span>
         )
       }
@@ -306,11 +308,8 @@ export function ProximasSalidasTab() {
           {cancelarMutation.isPending ? "Cancelando..." : "Cancelar inscripción"}
         </Button>
       ) : (
-        <span
-          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"
-          title="Una inscripción confirmada no se puede cancelar en las 48 horas previas a la salida ni con las inscripciones cerradas"
-        >
-          <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito · ya no se puede cancelar
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+          <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito · {motivoNoCancelable}
         </span>
       )
     }

@@ -1006,7 +1006,7 @@ class _InscripcionPanel extends StatelessWidget {
                 onPressed: () => onCancelar(mine),
               )
             else
-              _hint('No se puede cancelar (menos de 48 h para la salida).'),
+              _hint('Ya no se puede cancelar a menos de 48 h del evento.'),
           ],
 
           // ── Negado ─────────────────────────────────────────────────────
