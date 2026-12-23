@@ -12,7 +12,7 @@ import {
   CalendarDays, Mountain, Search, ChevronLeft, ChevronRight,
   Crown, CheckCircle, XCircle, Clock, FileText, AlertTriangle, Lock,
 } from "lucide-react"
-import { CategoriaChip } from "@/lib/salida-tipo"
+import { CategoriaChip, FormatoChip } from "@/lib/salida-tipo"
 import api from "@/lib/api"
 import type { ApiResponse } from "@/types/socios"
 import { SalidaDetailDialog } from "@/pages/salidas/salida-detail-dialog"
@@ -278,8 +278,11 @@ export function ProximasSalidasTab() {
           )
         }
         return (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-            <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito
+          <span
+            className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"
+            title="Una inscripción confirmada no se puede cancelar en las 48 horas previas a la salida ni con las inscripciones cerradas"
+          >
+            <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito · ya no se puede cancelar
           </span>
         )
       }
@@ -299,8 +302,11 @@ export function ProximasSalidasTab() {
           {cancelarMutation.isPending ? "Cancelando..." : "Cancelar inscripción"}
         </Button>
       ) : (
-        <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-          <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito
+        <span
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"
+          title="Una inscripción confirmada no se puede cancelar en las 48 horas previas a la salida ni con las inscripciones cerradas"
+        >
+          <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito · ya no se puede cancelar
         </span>
       )
     }
@@ -512,6 +518,7 @@ export function ProximasSalidasTab() {
                     <div className="min-w-0">
                       <h3 className="font-semibold text-foreground leading-tight">{s.nombre}</h3>
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        {s.formatoSalidaNombre && <FormatoChip formato={s.formatoSalidaNombre} />}
                         {s.tipoActividad && <CategoriaChip tipoActividad={s.tipoActividad} />}
                         {s.rutaNombre && (
                           <span className="text-xs text-muted-foreground truncate">{s.rutaNombre}</span>

@@ -265,11 +265,12 @@ class _SalidaListItem extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          // Tipo de actividad + nivel mínimo
-          Row(children: [
+          // Formato + tipo de actividad + nivel mínimo
+          Wrap(spacing: 6, runSpacing: 4, children: [
+            if (salida.formatoNombre != null)
+              SalidaFormatoChip(formato: salida.formatoNombre!),
             if (salida.tipoActividad != null) ...[
               SalidaTipoChip(tipo: salida.tipoActividad!),
-              const SizedBox(width: 6),
             ],
             if (salida.nivelMinimo != null)
               SalidaNivelChip(nivel: salida.nivelMinimo!),
@@ -345,6 +346,32 @@ class SalidaTipoChip extends StatelessWidget {
         Text(label,
             style: TextStyle(
                 fontSize: 11, fontWeight: FontWeight.w600, color: color)),
+      ]),
+    );
+  }
+}
+
+/// El formato de la salida (Reunión, Evento social…), en gris: es contexto, no
+/// un aviso. Las salidas sin ruta no tienen categoría y sin esto no se sabría
+/// qué son.
+class SalidaFormatoChip extends StatelessWidget {
+  const SalidaFormatoChip({super.key, required this.formato});
+  final String formato;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.mutedFg.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.event_outlined, size: 11, color: AppColors.mutedFg),
+        const SizedBox(width: 4),
+        Text(formato,
+            style: const TextStyle(
+                fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.mutedFg)),
       ]),
     );
   }

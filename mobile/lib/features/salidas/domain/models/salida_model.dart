@@ -15,6 +15,7 @@ class Salida {
     this.rutaNombre,
     this.montanaNombre,
     this.tipoActividad,
+    this.formatoNombre,
     this.nivelMinimo,
     this.capacidadMaxima,
     this.totalInscritos,
@@ -31,6 +32,10 @@ class Salida {
   final String? rutaNombre;
   final String? montanaNombre;
   final String? tipoActividad;
+
+  /// Reunión, Evento social, Salida de campo… Las salidas sin ruta no tienen
+  /// categoría, y sin esto la tarjeta no diría qué son.
+  final String? formatoNombre;
   final String? nivelMinimo;
   final int? capacidadMaxima;
   final int? totalInscritos;
@@ -51,6 +56,7 @@ class Salida {
         rutaNombre: j['rutaNombre'] as String?,
         montanaNombre: j['montanaNombre'] as String?,
         tipoActividad: j['tipoActividad'] as String?,
+        formatoNombre: j['formatoSalidaNombre'] as String?,
         nivelMinimo: j['nivelMinimoNombre'] as String? ??
             j['nivelMinimoRequeridoNombre'] as String?,
         capacidadMaxima: (j['capacidadMaxima'] as num?)?.toInt(),

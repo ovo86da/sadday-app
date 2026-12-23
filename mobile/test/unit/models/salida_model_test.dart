@@ -95,4 +95,10 @@ void main() {
       expect(l.formatosSalida.single.llevaRuta, isTrue);
     });
   });
+
+  test('Salida lee el nombre del formato (las salidas sin ruta no tienen categoría)', () {
+    final s = Salida.fromJson({..._baseJson, 'formatoSalidaNombre': 'Evento social'});
+    expect(s.formatoNombre, 'Evento social');
+    expect(Salida.fromJson(_baseJson).formatoNombre, isNull);
+  });
 }

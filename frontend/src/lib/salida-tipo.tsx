@@ -137,3 +137,16 @@ export function CategoriaChip({ tipoActividad }: { tipoActividad: string }) {
     </span>
   )
 }
+
+/**
+ * El formato de la salida (Reunión, Evento social…), en gris: es contexto, no un
+ * aviso. Las salidas sin ruta no tienen categoría y sin esto la tarjeta no diría
+ * qué son.
+ */
+export function FormatoChip({ formato }: { formato: string }) {
+  return (
+    <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+      {formato}
+    </span>
+  )
+}
