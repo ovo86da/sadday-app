@@ -431,6 +431,69 @@ class SalidaIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.data.socioId").value(SOCIO_ID.toString()));
     }
 
+    // ── FR-029: el formato decide si una salida sin ruta comprueba el nivel ──
+
+    /** Crea una salida PLANIFICADA con la ruta y el formato dados (los dos pueden ser null). */
+    private UUID crearSalida(Integer rutaId, String formatoId) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO salida (id, nombre, fecha_inicio, hora_encuentro_club, fecha_fin, "
+                        + "ruta_id, publico_objetivo_id, formato_salida_id, "
+                        + "capacidad_maxima, estado, creado_por_id, created_at, updated_at) "
+                        + "VALUES (?, 'Salida FR-029', '2027-03-01', '19:00:00', '2027-03-01', "
+                        + "?, 'PO001', ?, 20, 'PLANIFICADA', ?, NOW(), NOW())",
+                id, rutaId, formatoId, ADMIN_ID);
+        return id;
+    }
+
+    /** El socio de prueba (Principiante, perfil completo) se inscribe a sí mismo. */
+    private org.springframework.test.web.servlet.ResultActions socioSeInscribeEn(UUID salidaId) throws Exception {
+        return mockMvc.perform(post("/api/v1/salidas/" + salidaId + "/inscripciones")
+                .header("Authorization", "Bearer " + obtenerToken("socio.test"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new InscribirRequest(SOCIO_ID))));
+    }
+
+    @Test
+    @DisplayName("FR-029 — cena sin ruta (Evento social) → INSCRITO, sin firmas")
+    void inscribir_sinRuta_eventoSocial_entraDirecto() throws Exception {
+        socioSeInscribeEn(crearSalida(null, "FS003"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.estadoInscripcion").value("INSCRITO"))
+                .andExpect(jsonPath("$.data.evaluacionNivel.apto").value(true))
+                .andExpect(jsonPath("$.data.evaluacionNivel.hallazgos").isEmpty());
+    }
+
+    @Test
+    @DisplayName("FR-029 — entrenamiento sin ruta → PENDIENTE_APROBACION")
+    void inscribir_sinRuta_entrenamiento_quedaPendiente() throws Exception {
+        socioSeInscribeEn(crearSalida(null, "FS004"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.estadoInscripcion").value("PENDIENTE_APROBACION"))
+                .andExpect(jsonPath("$.data.evaluacionNivel.hallazgos[0].tipo").value("SIN_COMPROBAR"));
+    }
+
+    @Test
+    @DisplayName("FR-029 — sin ruta y sin formato → PENDIENTE_APROBACION")
+    void inscribir_sinRuta_sinFormato_quedaPendiente() throws Exception {
+        socioSeInscribeEn(crearSalida(null, null))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.estadoInscripcion").value("PENDIENTE_APROBACION"));
+    }
+
+    /**
+     * Con ruta manda la ruta, aunque el formato diga «Evento social». Si no, bastaría
+     * cambiar el formato para saltarse la comprobación de una salida de montaña.
+     */
+    @Test
+    @DisplayName("FR-029 — con ruta y formato Evento social → manda la ruta, PENDIENTE_APROBACION")
+    void inscribir_conRuta_eventoSocial_mandaLaRuta() throws Exception {
+        // La ruta 5000 excede lo que permite un Principiante (ver el test de arriba).
+        socioSeInscribeEn(crearSalida(RUTA_ID, "FS003"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.estadoInscripcion").value("PENDIENTE_APROBACION"))
+                .andExpect(jsonPath("$.data.evaluacionNivel.apto").value(false));
+    }
+
     @Test
     @DisplayName("POST /inscripciones — Socio intenta inscribir a otro → 403")
     void inscribir_otroSocio_sinPermisos_returns403() throws Exception {
@@ -650,6 +713,107 @@ class SalidaIntegrationTest extends AbstractIntegrationTest {
      * compromiso C002, por encima del techo de un principiante. Desde FR-028 el
      * mínimo tecleado no puede bajar del que exigen las dificultades de la ruta.
      */
+    // ── FR-029: Reunión y Evento social no llevan ruta ──────────────────────
+
+    private CreateSalidaRequest salidaConFormato(Integer rutaId, String tipoActividad, String formatoId) {
+        return new CreateSalidaRequest("Cena del club", LocalDate.of(2027, 2, 1), LocalTime.of(20, 0),
+                LocalDate.of(2027, 2, 1), null, rutaId, tipoActividad, "PO001", formatoId, null, (short) 30);
+    }
+
+    @Test
+    @DisplayName("FR-029 — los formatos dicen si llevan ruta: Reunión y Evento social no")
+    void lookups_formatosDicenSiLlevanRuta() throws Exception {
+        mockMvc.perform(get("/api/v1/salidas/lookups")
+                        .header("Authorization", "Bearer " + obtenerToken("admin.test")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.formatosSalida[?(@.id=='FS001')].llevaRuta").value(true))
+                .andExpect(jsonPath("$.data.formatosSalida[?(@.id=='FS002')].llevaRuta").value(false))
+                .andExpect(jsonPath("$.data.formatosSalida[?(@.id=='FS003')].llevaRuta").value(false))
+                .andExpect(jsonPath("$.data.formatosSalida[?(@.id=='FS005')].llevaRuta").value(true));
+    }
+
+    @Test
+    @DisplayName("FR-029 — Evento social sin ruta → 201, y la categoría que llegue se descarta")
+    void crear_eventoSocialSinRuta_returns201SinCategoria() throws Exception {
+        mockMvc.perform(post("/api/v1/salidas")
+                        .header("Authorization", "Bearer " + obtenerToken("directivo.test"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(salidaConFormato(null, "ALPINISMO", "FS003"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.rutaId").doesNotExist())
+                .andExpect(jsonPath("$.data.tipoActividad").doesNotExist());
+    }
+
+    /** La API es la frontera: una ruta colada en una reunión volvería a pedir las dos firmas. */
+    @Test
+    @DisplayName("FR-029 — Reunión con ruta → 400")
+    void crear_reunionConRuta_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/salidas")
+                        .header("Authorization", "Bearer " + obtenerToken("directivo.test"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(salidaConFormato(RUTA_ID, "ALPINISMO", "FS002"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("no lleva ruta")));
+    }
+
+    @Test
+    @DisplayName("FR-029 — editar una salida a Evento social sin quitar la ruta → 400")
+    void actualizar_aEventoSocialConRuta_returns400() throws Exception {
+        mockMvc.perform(put("/api/v1/salidas/" + SALIDA_PLANIFICADA)
+                        .header("Authorization", "Bearer " + obtenerToken("admin.test"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(salidaConFormato(RUTA_ID, "ALPINISMO", "FS003"))))
+                .andExpect(status().isBadRequest());
+    }
+
+    // ── FR-029: reuniones y eventos sociales se cancelan hasta el último momento ──
+
+    /** Salida que empieza MAÑANA (dentro de las 48 h) con el socio ya INSCRITO; devuelve el participanteId. */
+    private long socioInscritoEnSalidaDeManana(UUID salidaId, String formatoId) {
+        LocalDate manana = LocalDate.now().plusDays(1);
+        jdbc.update("INSERT INTO salida (id, nombre, fecha_inicio, hora_encuentro_club, fecha_fin, "
+                        + "publico_objetivo_id, formato_salida_id, estado, creado_por_id, created_at, updated_at) "
+                        + "VALUES (?, 'Mañana', ?, '19:00:00', ?, 'PO001', ?, 'PLANIFICADA', ?, NOW(), NOW())",
+                salidaId, manana, manana, formatoId, ADMIN_ID);
+        return jdbc.queryForObject("INSERT INTO salida_participantes "
+                        + "(salida_id, socio_id, estado_inscripcion, created_at, updated_at) "
+                        + "VALUES (?, ?, 'INSCRITO', NOW(), NOW()) RETURNING id",
+                Long.class, salidaId, SOCIO_ID);
+    }
+
+    @Test
+    @DisplayName("FR-029 — Reunión mañana: se puede cancelar dentro de las 48 h → 204")
+    void cancelar_reunionDentroDe48h_returns204() throws Exception {
+        UUID salidaId = UUID.randomUUID();
+        long participanteId = socioInscritoEnSalidaDeManana(salidaId, "FS002");
+        String token = obtenerToken("socio.test");
+
+        // La respuesta lo dice, para que la web y el móvil no repitan la regla.
+        mockMvc.perform(get("/api/v1/salidas/" + salidaId).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.data.aplicaPlazoCancelacion").value(false));
+
+        mockMvc.perform(delete("/api/v1/salidas/" + salidaId + "/inscripciones/" + participanteId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+    }
+
+    /** El otro lado: una salida de campo mañana sigue sin poder cancelarse. */
+    @Test
+    @DisplayName("FR-029 — Salida de campo mañana: dentro de las 48 h no se cancela → 400")
+    void cancelar_salidaDeCampoDentroDe48h_returns400() throws Exception {
+        UUID salidaId = UUID.randomUUID();
+        long participanteId = socioInscritoEnSalidaDeManana(salidaId, "FS001");
+        String token = obtenerToken("socio.test");
+
+        mockMvc.perform(get("/api/v1/salidas/" + salidaId).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.data.aplicaPlazoCancelacion").value(true));
+
+        mockMvc.perform(delete("/api/v1/salidas/" + salidaId + "/inscripciones/" + participanteId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("48 horas")));
+    }
+
     private CreateSalidaRequest nuevaSalidaRequest(String nombre) {
         return nuevaSalidaRequest(nombre, "SO003");
     }

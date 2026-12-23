@@ -12,7 +12,7 @@ import {
   CalendarDays, Mountain, Search, ChevronLeft, ChevronRight,
   Crown, CheckCircle, XCircle, Clock, FileText, AlertTriangle, Lock,
 } from "lucide-react"
-import { CategoriaChip } from "@/lib/salida-tipo"
+import { CategoriaChip, FormatoChip } from "@/lib/salida-tipo"
 import api from "@/lib/api"
 import type { ApiResponse } from "@/types/socios"
 import { SalidaDetailDialog } from "@/pages/salidas/salida-detail-dialog"
@@ -153,12 +153,14 @@ export function ProximasSalidasTab() {
     inscripcionesCerradas,
     nivelMinimoNombre,
     fechaInicio,
+    aplicaPlazoCancelacion,
   }: {
     salidaId: string
     llena: boolean
     inscripcionesCerradas: boolean
     nivelMinimoNombre: string | null
     fechaInicio: string
+    aplicaPlazoCancelacion: boolean
   }) {
     const historialEntry = inscripcionEnHistorial.get(salidaId)
     // ID del participante: puede venir de sesión actual o del historial cargado
@@ -226,17 +228,24 @@ export function ProximasSalidasTab() {
       },
     })
 
-    // ¿Puede cancelar? PENDIENTE siempre; INSCRITO solo si faltan > 48h; ninguno si inscripciones cerradas
+    // ¿Puede cancelar? PENDIENTE siempre; INSCRITO solo si faltan > 48h (salvo reunión o
+    // evento social, que lo decide el servidor: FR-029); ninguno si inscripciones cerradas
     const puedeCancel = (() => {
       if (!participanteId) return false
       if (inscripcionesCerradas) return false
       if (estadoActual === "PENDIENTE_APROBACION") return true
       if (estadoActual === "INSCRITO") {
+        if (!aplicaPlazoCancelacion) return true
         const cutoff = new Date(fechaInicio + "T00:00:00").getTime() - 48 * 3600 * 1000
         return Date.now() < cutoff
       }
       return false
     })()
+
+    // Por qué no hay botón de cancelar: el socio tiene que saberlo sin entrar.
+    const motivoNoCancelable = inscripcionesCerradas
+      ? "Inscripciones cerradas, ya no se puede cancelar"
+      : "Ya no se puede cancelar a menos de 48 h del evento"
 
     const handleInscribirse = () => {
       if (nivelInsuficiente) {
@@ -279,7 +288,7 @@ export function ProximasSalidasTab() {
         }
         return (
           <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-            <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito
+            <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito · {motivoNoCancelable}
           </span>
         )
       }
@@ -300,7 +309,7 @@ export function ProximasSalidasTab() {
         </Button>
       ) : (
         <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-          <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito
+          <CheckCircle className="h-3.5 w-3.5 text-primary" /> Inscrito · {motivoNoCancelable}
         </span>
       )
     }
@@ -512,6 +521,7 @@ export function ProximasSalidasTab() {
                     <div className="min-w-0">
                       <h3 className="font-semibold text-foreground leading-tight">{s.nombre}</h3>
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        {s.formatoSalidaNombre && <FormatoChip formato={s.formatoSalidaNombre} />}
                         {s.tipoActividad && <CategoriaChip tipoActividad={s.tipoActividad} />}
                         {s.rutaNombre && (
                           <span className="text-xs text-muted-foreground truncate">{s.rutaNombre}</span>
@@ -573,7 +583,7 @@ export function ProximasSalidasTab() {
                   <span className="text-xs text-muted-foreground">
                     {s.totalInscritos}{s.capacidadMaxima ? `/${s.capacidadMaxima}` : ""} inscritos
                   </span>
-                  <InscribirButton salidaId={s.id} llena={llena} inscripcionesCerradas={cerrada} nivelMinimoNombre={s.nivelMinimoNombre} fechaInicio={s.fechaInicio} />
+                  <InscribirButton salidaId={s.id} llena={llena} inscripcionesCerradas={cerrada} nivelMinimoNombre={s.nivelMinimoNombre} fechaInicio={s.fechaInicio} aplicaPlazoCancelacion={s.aplicaPlazoCancelacion ?? true} />
                 </div>
               </div>
             )

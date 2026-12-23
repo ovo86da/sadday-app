@@ -20,12 +20,36 @@ Este mecanismo existe porque el nivel técnico registrado en el sistema puede no
 
 ## ¿Cuándo se activa este flujo?
 
-La inscripción queda en `PENDIENTE_APROBACION` cuando se cumplen **las dos condiciones**:
+Antes de nada, el socio tiene que tener el **perfil completo**, incluida la
+política aceptada. Si no, no se le puede inscribir —ni él mismo, ni un Directivo
+por él— y no se llega a este flujo.
 
-1. La salida tiene un **nivel técnico mínimo** configurado.
-2. El socio tiene un nivel **inferior** al mínimo, o directamente **no tiene nivel asignado**.
+Con el perfil completo, la inscripción queda en `PENDIENTE_APROBACION` si se da
+**cualquiera** de estas dos cosas:
 
-Si la salida no tiene nivel mínimo, o el socio lo cumple, la inscripción pasa directamente a `INSCRITO`.
+1. **El nivel mínimo de la salida no se alcanza.** La salida tiene un nivel
+   técnico mínimo configurado y el socio tiene uno inferior, o no tiene nivel.
+2. **La ruta pide más de lo que su nivel permite, o no se puede comprobar**
+   (FR-028). Se compara la dificultad de la ruta con la tabla de acceso de su
+   nivel. Si falta algún dato para decidirlo —el socio no tiene nivel, la ruta
+   no dice su dificultad, el máximo de esa escala está sin fijar—, también
+   queda pendiente: lo que no se puede comprobar, frena.
+
+Si no se da ninguna, la inscripción pasa directamente a `INSCRITO`.
+
+### Salidas sin ruta (FR-029)
+
+Sin ruta no hay dificultad que comparar. Lo que pasa depende del **formato** de
+la salida:
+
+| Formato | Inscripción |
+|---|---|
+| Reunión, Evento social, Paseo / Relax | Directa: no son de montaña |
+| Salida de campo, Entrenamiento | Queda pendiente de las dos firmas |
+| Sin formato | Queda pendiente de las dos firmas |
+
+Si la salida **tiene ruta**, el formato no cuenta: manda la ruta. Y el nivel
+mínimo tecleado a mano se respeta siempre, también en una salida sin ruta.
 
 ---
 
@@ -158,6 +182,7 @@ Si la solicitud es negada o el socio cancela, el cupo se libera.
 Mientras la inscripción está en `PENDIENTE_APROBACION`, el socio puede **cancelarla en cualquier momento** sin restricción de tiempo (es solo una solicitud, no un compromiso confirmado).
 
 Una vez aprobado (`INSCRITO`), el plazo de cancelación es de hasta **48 horas antes** del inicio de la salida.
+En una **Reunión** o un **Evento social** no hay plazo: se puede cancelar hasta el último momento (FR-029).
 
 ---
 

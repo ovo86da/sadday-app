@@ -45,5 +45,7 @@ public record SalidaResponse(
         List<ParticipanteResponse> participantes,
         List<RutaDocumentoResponse> documentosPermiso,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        /** False en Reunión y Evento social: se puede cancelar hasta el último momento (FR-029). */
+        boolean aplicaPlazoCancelacion
 ) {}

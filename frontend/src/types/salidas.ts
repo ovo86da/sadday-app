@@ -15,6 +15,8 @@ export interface PublicoObjetivoItem {
 export interface FormatoSalidaItem {
   id: string
   nombre: string
+  /** False en Reunión y Evento social: sin categoría ni ruta (FR-029). */
+  llevaRuta: boolean
 }
 
 export interface DignidadItem {
@@ -51,6 +53,8 @@ export interface SalidaSummary {
   motivoCancelacion: string | null
   tieneInforme: boolean
   createdAt: string
+  /** False en Reunión y Evento social: se puede cancelar hasta el último momento (FR-029). */
+  aplicaPlazoCancelacion: boolean
 }
 
 // ─── Salida Detail ───────────────────────────────────
@@ -161,6 +165,8 @@ export interface SalidaDetail {
   documentos: RutaDocumento[]
   createdAt: string
   updatedAt: string
+  /** False en Reunión y Evento social: se puede cancelar hasta el último momento (FR-029). */
+  aplicaPlazoCancelacion: boolean
 }
 
 // ─── Requests ────────────────────────────────────────

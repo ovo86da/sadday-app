@@ -72,4 +72,41 @@ void main() {
       expect(s.inscripcionesCerradas, isTrue);
     });
   });
+
+  // FR-029: Reunión y Evento social no llevan categoría ni ruta.
+  group('SalidaLookups — formatos', () {
+    test('lee llevaRuta de cada formato', () {
+      final l = SalidaLookups.fromJson({
+        'formatosSalida': [
+          {'id': 'FS001', 'nombre': 'Salida de campo', 'llevaRuta': true},
+          {'id': 'FS003', 'nombre': 'Evento social', 'llevaRuta': false},
+        ],
+      });
+      expect(l.formatosSalida[0].llevaRuta, isTrue);
+      expect(l.formatosSalida[1].llevaRuta, isFalse);
+    });
+
+    test('sin la marca se asume que lleva ruta (no esconde la categoría)', () {
+      final l = SalidaLookups.fromJson({
+        'formatosSalida': [
+          {'id': 'FS001', 'nombre': 'Salida de campo'},
+        ],
+      });
+      expect(l.formatosSalida.single.llevaRuta, isTrue);
+    });
+  });
+
+  test('Salida lee el nombre del formato (las salidas sin ruta no tienen categoría)', () {
+    final s = Salida.fromJson({..._baseJson, 'formatoSalidaNombre': 'Evento social'});
+    expect(s.formatoNombre, 'Evento social');
+    expect(Salida.fromJson(_baseJson).formatoNombre, isNull);
+  });
+
+  test('aplicaPlazoCancelacion viene del servidor; si falta, hay plazo', () {
+    expect(Salida.fromJson(_baseJson).aplicaPlazoCancelacion, isTrue);
+    final d = SalidaDetalle.fromJson(
+        {..._baseJson, 'aplicaPlazoCancelacion': false, 'formatoSalidaNombre': 'Reunión'});
+    expect(d.aplicaPlazoCancelacion, isFalse);
+    expect(d.formatoNombre, 'Reunión');
+  });
 }

@@ -102,7 +102,7 @@ public class SalidaService {
                 .toList();
 
         var formatosSalida = formatoSalidaRepo.findAllByOrderByOrdenAsc().stream()
-                .map(f -> new SalidaLookupsResponse.FormatoSalidaItem(f.getId(), f.getNombre()))
+                .map(f -> new SalidaLookupsResponse.FormatoSalidaItem(f.getId(), f.getNombre(), f.isLlevaRuta()))
                 .toList();
 
         var dignidades = dignidadRepo.findAll().stream()
@@ -159,6 +159,8 @@ public class SalidaService {
     @Auditable(accion = "CREATE_SALIDA", entidad = "salida", detalle = "Salida creada")
     @PreAuthorize("hasAnyRole('ADMIN', 'SECRETARIA', 'DIRECTIVO')")
     public SalidaResponse crear(CreateSalidaRequest request, UUID creadoPorId) {
+        FormatoSalida formato = findFormatoSalida(request.formatoSalidaId());
+        validarRutaSegunFormato(formato, request.rutaId());
         Ruta ruta = findRuta(request.rutaId());
         ClasificacionSocio nivel = resolverNivelMinimo(request.nivelMinimoRequeridoId());
         validarMinimoNoBajaDelDerivado(ruta, nivel);
@@ -171,9 +173,9 @@ public class SalidaService {
                 .fechaFin(request.fechaFin())
                 .horaEstimadaRegresoClub(request.horaEstimadaRegresoClub())
                 .ruta(ruta)
-                .tipoActividad(parseTipoActividad(request.tipoActividad()))
+                .tipoActividad(tipoActividadSegunFormato(formato, request.tipoActividad()))
                 .publicoObjetivo(findPublicoObjetivo(request.publicoObjetivoId()))
-                .formatoSalida(findFormatoSalida(request.formatoSalidaId()))
+                .formatoSalida(formato)
                 .nivelMinimoRequerido(nivel)
                 .capacidadMaxima(request.capacidadMaxima())
                 .creadoPor(creadoPor)
@@ -195,12 +197,14 @@ public class SalidaService {
         salida.setHoraEncuentroClub(request.horaEncuentroClub());
         salida.setFechaFin(request.fechaFin());
         salida.setHoraEstimadaRegresoClub(request.horaEstimadaRegresoClub());
+        FormatoSalida formato = findFormatoSalida(request.formatoSalidaId());
+        validarRutaSegunFormato(formato, request.rutaId());
         Ruta rutaNueva = findRuta(request.rutaId());
         validarMinimoNoBajaDelDerivado(rutaNueva, resolverNivelMinimo(request.nivelMinimoRequeridoId()));
         salida.setRuta(rutaNueva);
-        salida.setTipoActividad(parseTipoActividad(request.tipoActividad()));
+        salida.setTipoActividad(tipoActividadSegunFormato(formato, request.tipoActividad()));
         salida.setPublicoObjetivo(findPublicoObjetivo(request.publicoObjetivoId()));
-        salida.setFormatoSalida(findFormatoSalida(request.formatoSalidaId()));
+        salida.setFormatoSalida(formato);
         salida.setNivelMinimoRequerido(resolverNivelMinimo(request.nivelMinimoRequeridoId()));
         salida.setCapacidadMaxima(request.capacidadMaxima());
 
@@ -356,7 +360,7 @@ public class SalidaService {
         boolean minimoNoAlcanzado = nivelMinimo != null
                 && (nivelSocio == null || nivelSocio.getNivel() < nivelMinimo.getNivel());
 
-        EvaluacionNivelResponse evaluacion = nivelRutaService.evaluar(salida.getRuta(), nivelSocio);
+        EvaluacionNivelResponse evaluacion = evaluarNivel(salida, nivelSocio);
 
         if (minimoNoAlcanzado || !evaluacion.apto()) {
             estadoInicial = EstadoInscripcion.PENDIENTE_APROBACION;
@@ -404,8 +408,9 @@ public class SalidaService {
                     "No se puede cancelar una inscripción en estado " + estado);
         }
 
-        // INSCRITO: solo se permite cancelar hasta 48 horas antes del inicio de la salida
-        if (estado == EstadoInscripcion.INSCRITO) {
+        // INSCRITO: solo se permite cancelar hasta 48 horas antes del inicio de la
+        // salida. No en una reunión o un evento social (FR-029).
+        if (estado == EstadoInscripcion.INSCRITO && aplicaPlazoCancelacion(salida)) {
             LocalDateTime limite = participante.getSalida().getFechaInicio()
                     .atStartOfDay()
                     .minusHours(48);
@@ -590,7 +595,7 @@ public class SalidaService {
                             p.getRiesgoAprobadoPorDirectivo() != null,
                             p.getRiesgoAprobadoPorJefe() != null,
                             salidasConJefe.contains(p.getSalida().getId()),
-                            nivelRutaService.evaluar(p.getSalida().getRuta(), nivelSocio)
+                            evaluarNivel(p.getSalida(), nivelSocio)
                     );
                 })
                 .toList();
@@ -750,6 +755,24 @@ public class SalidaService {
                         "Público objetivo no encontrado: " + id));
     }
 
+    /**
+     * Una reunión o un evento social no llevan ruta (FR-029). Se rechaza aquí y
+     * no solo en el formulario: la API es la frontera, y una ruta colada en una
+     * reunión volvería a activar la comprobación de nivel y las dos firmas.
+     */
+    private void validarRutaSegunFormato(FormatoSalida formato, Integer rutaId) {
+        if (formato != null && !formato.isLlevaRuta() && rutaId != null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Una salida con formato «" + formato.getNombre() + "» no lleva ruta.");
+        }
+    }
+
+    /** Sin ruta no hay categoría: para estos formatos se descarta la que llegue. */
+    private TipoActividad tipoActividadSegunFormato(FormatoSalida formato, String tipoActividad) {
+        if (formato != null && !formato.isLlevaRuta()) return null;
+        return parseTipoActividad(tipoActividad);
+    }
+
     private FormatoSalida findFormatoSalida(String id) {
         if (id == null || id.isBlank()) return null;
         return formatoSalidaRepo.findById(id)
@@ -896,6 +919,42 @@ public class SalidaService {
 
         List<SalidaParticipanteDignidad> dignidades = dignidadRepository.findByParticipanteId(participanteId);
         return toParticipanteResponse(participanteRepository.save(participante), dignidades, salida.getNivelMinimoRequerido());
+    }
+
+    /**
+     * El único punto que decide cómo se evalúa el nivel para una salida.
+     *
+     * <p>Sin ruta no hay dificultad que comparar, y por FR-028 eso frena. Pero si
+     * el formato de la salida no es de montaña —reunión, evento social, paseo—
+     * no hay nada que comprobar, y pedir dos firmas para ir a cenar no protege a
+     * nadie (FR-029). Con ruta manda la ruta, sea cual sea el formato: así no se
+     * puede esquivar la comprobación cambiando el formato. Sin formato, frena.
+     *
+     * <p>Lo usan la inscripción, las aprobaciones pendientes y la respuesta de cada
+     * participante: lo que se decide al inscribir y lo que ve quien aprueba no
+     * pueden discrepar.
+     */
+    private EvaluacionNivelResponse evaluarNivel(Salida salida, ClasificacionSocio nivelSocio) {
+        FormatoSalida formato = salida.getFormatoSalida();
+        if (salida.getRuta() == null && formato != null && !formato.isExigeComprobarNivel()) {
+            return new EvaluacionNivelResponse(true, List.of());
+        }
+        return nivelRutaService.evaluar(salida.getRuta(), nivelSocio);
+    }
+
+    /**
+     * Si una inscripción confirmada solo se puede cancelar hasta 48 horas antes.
+     *
+     * <p>El plazo existe porque en una salida al monte el grupo, el transporte y
+     * los permisos ya están organizados. Una reunión o un evento social no van a
+     * ningún monte —son los formatos que no llevan ruta— y se pueden cancelar
+     * hasta el último momento (FR-029). Sin formato, se aplica el plazo.
+     *
+     * <p>Viaja en la respuesta para que la web y el móvil no repitan la regla.
+     */
+    private boolean aplicaPlazoCancelacion(Salida salida) {
+        FormatoSalida formato = salida.getFormatoSalida();
+        return formato == null || formato.isLlevaRuta();
     }
 
     private boolean tieneRolPrivilegiado() {
@@ -1067,7 +1126,8 @@ public class SalidaService {
                 participanteResponses,
                 documentosPermiso,
                 salida.getCreatedAt(),
-                salida.getUpdatedAt()
+                salida.getUpdatedAt(),
+                aplicaPlazoCancelacion(salida)
         );
     }
 
@@ -1089,7 +1149,8 @@ public class SalidaService {
                 s.getEstado(),
                 s.getMotivoCancelacion(),
                 tieneInforme,
-                s.getCreatedAt()
+                s.getCreatedAt(),
+                aplicaPlazoCancelacion(s)
         );
     }
 
@@ -1122,7 +1183,7 @@ public class SalidaService {
         // ruta se corrige, quien aprueba ve el estado de ahora; una copia guardada
         // en la fila envejecería en silencio y es justo el dato con el que se decide.
         EvaluacionNivelResponse evaluacion =
-                nivelRutaService.evaluar(p.getSalida().getRuta(), nivelSocio);
+                evaluarNivel(p.getSalida(), nivelSocio);
 
         return new ParticipanteResponse(
                 p.getId(),

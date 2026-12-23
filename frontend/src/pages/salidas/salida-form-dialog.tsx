@@ -117,6 +117,18 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
     setForm((p) => ({ ...p, rutaId: "", nombre: "" }))
   }
 
+  const handleFormatoChange = (formatoId: string) => {
+    const formato = salidaLookups?.formatosSalida.find((f) => f.id === formatoId)
+    if (formato && !formato.llevaRuta) {
+      // Se limpia lo que dependía de la ruta. El nombre solo si lo puso la ruta.
+      setCategoria(null)
+      setMountainId(null)
+      setForm((p) => ({ ...p, formatoSalidaId: formatoId, rutaId: "", nombre: nombreManual ? p.nombre : "" }))
+    } else {
+      update("formatoSalidaId", formatoId)
+    }
+  }
+
   const handleMountainChange = (id: string) => {
     setMountainId(Number(id))
     setNombreManual(false)
@@ -167,8 +179,8 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
       horaEncuentroClub: form.horaEncuentroClub,
       fechaFin: form.fechaFin,
       horaEstimadaRegresoClub: form.horaEstimadaRegresoClub || undefined,
-      rutaId: form.rutaId ? Number(form.rutaId) : undefined,
-      tipoActividad: categoria ?? undefined,
+      rutaId: llevaRuta && form.rutaId ? Number(form.rutaId) : undefined,
+      tipoActividad: llevaRuta ? categoria ?? undefined : undefined,
       publicoObjetivoId: form.publicoObjetivoId || undefined,
       formatoSalidaId: form.formatoSalidaId || undefined,
       nivelMinimoRequeridoId: form.nivelMinimoRequeridoId || undefined,
@@ -198,7 +210,12 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
   }
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending || checkingOverlap
-  const canSubmit = !!categoria && !!form.nombre && !!form.fechaInicio && !!form.fechaFin
+  // Reunión y Evento social no llevan ruta ni categoría (FR-029). Un formato sin
+  // la marca, o ninguno elegido, se trata como que sí la lleva.
+  const formatoElegido = salidaLookups?.formatosSalida.find((f) => f.id === form.formatoSalidaId)
+  const llevaRuta = formatoElegido?.llevaRuta ?? true
+
+  const canSubmit = (llevaRuta ? !!categoria : true) && !!form.nombre && !!form.fechaInicio && !!form.fechaFin
 
   const routeSelectorEnabled = categoria === "ALPINISMO" ? !!mountainId : true
 
@@ -271,23 +288,52 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
         {!solapadoConfirmOpen && (
           <form onSubmit={handleSubmit} className="space-y-4">
 
-            {/* 1. Categoría */}
-            <div className="space-y-2">
-              <Label>Categoría</Label>
-              <Select value={categoria ?? ""} onValueChange={handleCategoriaChange}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Seleccionar categoría..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {CATEGORIAS.map((c) => (
-                    <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            {/* 1. Formato y público objetivo. El formato va primero: decide si hay
+                categoría y ruta (Reunión y Evento social no las llevan, FR-029). */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Formato</Label>
+                <Select value={form.formatoSalidaId} onValueChange={handleFormatoChange}>
+                  <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                  <SelectContent>
+                    {salidaLookups?.formatosSalida.map((f) => (
+                      <SelectItem key={f.id} value={f.id}>{f.nombre}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Público objetivo</Label>
+                <Select value={form.publicoObjetivoId} onValueChange={(v) => update("publicoObjetivoId", v)}>
+                  <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                  <SelectContent>
+                    {salidaLookups?.publicosObjetivo.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            {/* 2. Montaña (solo Alpinismo) */}
-            {categoria === "ALPINISMO" && (
+            {/* 2. Categoría (si el formato lleva ruta) */}
+            {llevaRuta && (
+              <div className="space-y-2">
+                <Label>Categoría</Label>
+                <Select value={categoria ?? ""} onValueChange={handleCategoriaChange}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Seleccionar categoría..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIAS.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {/* 3. Montaña (solo Alpinismo) */}
+            {llevaRuta && categoria === "ALPINISMO" && (
               <div className="space-y-2">
                 <Label>Montaña</Label>
                 <Select
@@ -311,8 +357,8 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
               </div>
             )}
 
-            {/* 3. Ruta (si hay categoría seleccionada) */}
-            {categoria && (
+            {/* 4. Ruta (si hay categoría seleccionada) */}
+            {llevaRuta && categoria && (
               <div className="space-y-2">
                 <Label>Ruta</Label>
                 <Select
@@ -347,7 +393,7 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
               </div>
             )}
 
-            {/* 4. Nombre */}
+            {/* 5. Nombre */}
             <div className="space-y-2">
               <Label>Nombre *</Label>
               <Input
@@ -360,32 +406,6 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
                 }
                 required
               />
-            </div>
-
-            {/* 5. Público objetivo y formato */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>Público objetivo</Label>
-                <Select value={form.publicoObjetivoId} onValueChange={(v) => update("publicoObjetivoId", v)}>
-                  <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
-                  <SelectContent>
-                    {salidaLookups?.publicosObjetivo.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Formato</Label>
-                <Select value={form.formatoSalidaId} onValueChange={(v) => update("formatoSalidaId", v)}>
-                  <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
-                  <SelectContent>
-                    {salidaLookups?.formatosSalida.map((f) => (
-                      <SelectItem key={f.id} value={f.id}>{f.nombre}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
 
             {/* 6. Fechas y horas */}

@@ -448,6 +448,8 @@ export function SalidaDetailDialog({ open, onClose, salidaId }: Props) {
     if (esJefeSalidaPropio && !canManage) return false
     if (miEstado === "PENDIENTE_APROBACION") return true
     if (miEstado === "INSCRITO") {
+      // Reunión y evento social: sin plazo, lo decide el servidor (FR-029).
+      if (salida.aplicaPlazoCancelacion === false) return true
       const cutoff = new Date(salida.fechaInicio + "T00:00:00").getTime() - 48 * 3600 * 1000
       // eslint-disable-next-line react-hooks/purity
       return Date.now() < cutoff
@@ -845,7 +847,7 @@ export function SalidaDetailDialog({ open, onClose, salidaId }: Props) {
                         </Button>
                       ) : (
                         <span className="text-xs text-muted-foreground italic">
-                          No se puede cancelar (menos de 48 h)
+                          Ya no se puede cancelar a menos de 48 h del evento
                         </span>
                       )}
                     </div>

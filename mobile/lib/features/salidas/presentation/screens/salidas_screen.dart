@@ -265,11 +265,12 @@ class _SalidaListItem extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          // Tipo de actividad + nivel mínimo
-          Row(children: [
+          // Formato + tipo de actividad + nivel mínimo
+          Wrap(spacing: 6, runSpacing: 4, children: [
+            if (salida.formatoNombre != null)
+              SalidaFormatoChip(formato: salida.formatoNombre!),
             if (salida.tipoActividad != null) ...[
               SalidaTipoChip(tipo: salida.tipoActividad!),
-              const SizedBox(width: 6),
             ],
             if (salida.nivelMinimo != null)
               SalidaNivelChip(nivel: salida.nivelMinimo!),
@@ -345,6 +346,32 @@ class SalidaTipoChip extends StatelessWidget {
         Text(label,
             style: TextStyle(
                 fontSize: 11, fontWeight: FontWeight.w600, color: color)),
+      ]),
+    );
+  }
+}
+
+/// El formato de la salida (Reunión, Evento social…), en gris: es contexto, no
+/// un aviso. Las salidas sin ruta no tienen categoría y sin esto no se sabría
+/// qué son.
+class SalidaFormatoChip extends StatelessWidget {
+  const SalidaFormatoChip({super.key, required this.formato});
+  final String formato;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.mutedFg.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.event_outlined, size: 11, color: AppColors.mutedFg),
+        const SizedBox(width: 4),
+        Text(formato,
+            style: const TextStyle(
+                fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.mutedFg)),
       ]),
     );
   }
@@ -1050,8 +1077,20 @@ class _SalidaFormSheetState extends ConsumerState<SalidaFormSheet> {
     );
   }
 
+  /// Reunión y Evento social no llevan categoría ni ruta (FR-029). Sin formato
+  /// elegido, o sin la marca, se asume que sí la llevan.
+  bool get _llevaRuta {
+    final formatos =
+        ref.read(salidaLookupsProvider).asData?.value.formatosSalida ?? const [];
+    for (final f in formatos) {
+      if (f.id == _formatoSalidaId) return f.llevaRuta;
+    }
+    return true;
+  }
+
   Future<void> _save() async {
-    if (_categoria == null) {
+    final llevaRuta = _llevaRuta;
+    if (llevaRuta && _categoria == null) {
       setState(() => _error = 'Selecciona una categoría');
       return;
     }
@@ -1076,10 +1115,10 @@ class _SalidaFormSheetState extends ConsumerState<SalidaFormSheet> {
       'fechaInicio': fi,
       'fechaFin': ff,
       'horaEncuentroClub': _fmtTime(_horaEncuentro),
-      'tipoActividad': _categoria,
+      if (llevaRuta) 'tipoActividad': _categoria,
       if (_horaRegreso != null)
         'horaEstimadaRegresoClub': _fmtTime(_horaRegreso!),
-      if (_ruta != null) 'rutaId': _ruta!.id,
+      if (llevaRuta && _ruta != null) 'rutaId': _ruta!.id,
       if (_publicoObjetivoId != null) 'publicoObjetivoId': _publicoObjetivoId,
       if (_formatoSalidaId != null) 'formatoSalidaId': _formatoSalidaId,
       if (_nivelMinimoId != null) 'nivelMinimoRequeridoId': _nivelMinimoId,
@@ -1165,6 +1204,10 @@ class _SalidaFormSheetState extends ConsumerState<SalidaFormSheet> {
     final formatos = lookupsAsync.asData?.value.formatosSalida ??
         const <SalidaLookupItem>[];
     final clasif = clasifAsync.asData?.value ?? const <Clasificacion>[];
+    final llevaRuta = formatos
+        .where((f) => f.id == _formatoSalidaId)
+        .map((f) => f.llevaRuta)
+        .firstOrNull ?? true;
 
     final rutaEnabled = _categoria != null &&
         (_categoria != 'ALPINISMO' || _montana != null);
@@ -1225,16 +1268,47 @@ class _SalidaFormSheetState extends ConsumerState<SalidaFormSheet> {
             ),
             const SizedBox(height: 20),
 
-            // 1. Categoría
+            // 1. Formato. Va primero: decide si hay categoría y ruta
+            //    (Reunión y Evento social no las llevan, FR-029).
             _SelectField(
-              label: 'Categoría *',
-              value: _categoriaLabel,
-              placeholder: 'Seleccionar categoría',
-              onTap: _pickCategoria,
+              label: 'Formato',
+              value: _nombreFromLookup(formatos, _formatoSalidaId),
+              placeholder: 'Seleccionar',
+              onTap: () async {
+                final picked = await _pickOption<SalidaLookupItem>(
+                  title: 'Formato',
+                  options: formatos,
+                  labelOf: (f) => f.nombre,
+                  isSelected: (f) => f.id == _formatoSalidaId,
+                );
+                if (picked != null) {
+                  setState(() {
+                    _formatoSalidaId = picked.id;
+                    if (!picked.llevaRuta) {
+                      // Se limpia lo que dependía de la ruta.
+                      _categoria = null;
+                      _montana = null;
+                      _ruta = null;
+                    }
+                  });
+                }
+              },
             ),
 
-            // 2. Montaña (solo Alpinismo)
-            if (_categoria == 'ALPINISMO') ...[
+
+            // 2. Categoría (si el formato lleva ruta)
+            if (llevaRuta) ...[
+              const SizedBox(height: 12),
+              _SelectField(
+                label: 'Categoría *',
+                value: _categoriaLabel,
+                placeholder: 'Seleccionar categoría',
+                onTap: _pickCategoria,
+              ),
+            ],
+
+            // 3. Montaña (solo Alpinismo)
+            if (llevaRuta && _categoria == 'ALPINISMO') ...[
               const SizedBox(height: 12),
               _SelectField(
                 label: 'Montaña *',
@@ -1244,8 +1318,8 @@ class _SalidaFormSheetState extends ConsumerState<SalidaFormSheet> {
               ),
             ],
 
-            // 3. Ruta
-            if (_categoria != null) ...[
+            // 4. Ruta
+            if (llevaRuta && _categoria != null) ...[
               const SizedBox(height: 12),
               _SelectField(
                 label: 'Ruta',
@@ -1290,24 +1364,6 @@ class _SalidaFormSheetState extends ConsumerState<SalidaFormSheet> {
                 }
               },
             ),
-            const SizedBox(height: 12),
-            _SelectField(
-              label: 'Formato',
-              value: _nombreFromLookup(formatos, _formatoSalidaId),
-              placeholder: 'Seleccionar',
-              onTap: () async {
-                final picked = await _pickOption<SalidaLookupItem>(
-                  title: 'Formato',
-                  options: formatos,
-                  labelOf: (f) => f.nombre,
-                  isSelected: (f) => f.id == _formatoSalidaId,
-                );
-                if (picked != null) {
-                  setState(() => _formatoSalidaId = picked.id);
-                }
-              },
-            ),
-
             const SizedBox(height: 12),
             // 6. Fechas
             if (!_multiDia)

@@ -15,11 +15,13 @@ class Salida {
     this.rutaNombre,
     this.montanaNombre,
     this.tipoActividad,
+    this.formatoNombre,
     this.nivelMinimo,
     this.capacidadMaxima,
     this.totalInscritos,
     this.inscripcionesCerradas = false,
     this.jefe,
+    this.aplicaPlazoCancelacion = true,
   });
 
   final String id; // UUID
@@ -31,11 +33,19 @@ class Salida {
   final String? rutaNombre;
   final String? montanaNombre;
   final String? tipoActividad;
+
+  /// Reunión, Evento social, Salida de campo… Las salidas sin ruta no tienen
+  /// categoría, y sin esto la tarjeta no diría qué son.
+  final String? formatoNombre;
   final String? nivelMinimo;
   final int? capacidadMaxima;
   final int? totalInscritos;
   final bool inscripcionesCerradas;
   final SalidaJefe? jefe;
+
+  /// False en Reunión y Evento social: se puede cancelar hasta el último
+  /// momento (FR-029). Lo decide el servidor; si no lo manda, hay plazo.
+  final bool aplicaPlazoCancelacion;
 
   factory Salida.fromJson(Map<String, dynamic> j) => Salida(
         id: j['id']?.toString() ?? '',
@@ -51,11 +61,13 @@ class Salida {
         rutaNombre: j['rutaNombre'] as String?,
         montanaNombre: j['montanaNombre'] as String?,
         tipoActividad: j['tipoActividad'] as String?,
+        formatoNombre: j['formatoSalidaNombre'] as String?,
         nivelMinimo: j['nivelMinimoNombre'] as String? ??
             j['nivelMinimoRequeridoNombre'] as String?,
         capacidadMaxima: (j['capacidadMaxima'] as num?)?.toInt(),
         totalInscritos: (j['totalInscritos'] as num?)?.toInt(),
         inscripcionesCerradas: j['inscripcionesCerradas'] as bool? ?? false,
+        aplicaPlazoCancelacion: j['aplicaPlazoCancelacion'] as bool? ?? true,
       );
 }
 
@@ -155,11 +167,13 @@ class SalidaDetalle extends Salida {
     super.rutaNombre,
     super.montanaNombre,
     super.tipoActividad,
+    super.formatoNombre,
     super.nivelMinimo,
     super.capacidadMaxima,
     super.totalInscritos,
     super.inscripcionesCerradas,
     super.jefe,
+    super.aplicaPlazoCancelacion,
     this.descripcion,
     this.publicoObjetivo,
     this.motivoCancelacion,
@@ -204,10 +218,12 @@ class SalidaDetalle extends Salida {
       rutaNombre: base.rutaNombre,
       montanaNombre: base.montanaNombre,
       tipoActividad: base.tipoActividad,
+      formatoNombre: base.formatoNombre,
       nivelMinimo: base.nivelMinimo,
       capacidadMaxima: base.capacidadMaxima,
       totalInscritos: base.totalInscritos,
       inscripcionesCerradas: base.inscripcionesCerradas,
+      aplicaPlazoCancelacion: base.aplicaPlazoCancelacion,
       jefe: jefe,
       descripcion: j['descripcion'] as String?,
       publicoObjetivo: j['publicoObjetivoNombre'] as String?,
@@ -224,14 +240,20 @@ class SalidaDetalle extends Salida {
 
 /// Item de catálogo de salidas (público objetivo, formato) — id UUID + nombre.
 class SalidaLookupItem {
-  const SalidaLookupItem({required this.id, required this.nombre});
+  const SalidaLookupItem(
+      {required this.id, required this.nombre, this.llevaRuta = true});
   final String id;
   final String nombre;
+
+  /// Solo en formatos: false en Reunión y Evento social, que no llevan
+  /// categoría ni ruta (FR-029). Si el servidor no lo manda, se asume true.
+  final bool llevaRuta;
 
   factory SalidaLookupItem.fromJson(Map<String, dynamic> j) =>
       SalidaLookupItem(
         id: j['id']?.toString() ?? '',
         nombre: j['nombre'] as String? ?? '',
+        llevaRuta: j['llevaRuta'] as bool? ?? true,
       );
 }
 
