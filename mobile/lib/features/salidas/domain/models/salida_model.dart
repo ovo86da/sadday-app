@@ -224,14 +224,20 @@ class SalidaDetalle extends Salida {
 
 /// Item de catálogo de salidas (público objetivo, formato) — id UUID + nombre.
 class SalidaLookupItem {
-  const SalidaLookupItem({required this.id, required this.nombre});
+  const SalidaLookupItem(
+      {required this.id, required this.nombre, this.llevaRuta = true});
   final String id;
   final String nombre;
+
+  /// Solo en formatos: false en Reunión y Evento social, que no llevan
+  /// categoría ni ruta (FR-029). Si el servidor no lo manda, se asume true.
+  final bool llevaRuta;
 
   factory SalidaLookupItem.fromJson(Map<String, dynamic> j) =>
       SalidaLookupItem(
         id: j['id']?.toString() ?? '',
         nombre: j['nombre'] as String? ?? '',
+        llevaRuta: j['llevaRuta'] as bool? ?? true,
       );
 }
 

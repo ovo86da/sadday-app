@@ -50,6 +50,24 @@ Reglas que no cambian:
 - **La política y el perfil completo se exigen siempre**, también para ir a una
   cena (ver PR #267). Lo único que se quita son las firmas por nivel.
 
+### Reunión y Evento social no llevan ruta
+
+Añadido el 2026-12-23, al probar el formulario: para crear una cena había que
+elegir antes una categoría (Alpinismo, Trekking…), que era además obligatoria
+—en la web el botón «Crear salida» no se activaba sin ella, y en el móvil lo
+exigía al guardar—.
+
+- El **formato es el primer campo** del formulario, en la web y en el móvil.
+- Si es **Reunión** o **Evento social**, no se muestran categoría, montaña ni
+  ruta, y la categoría deja de ser obligatoria.
+- El **servidor rechaza** una ruta para esos formatos (400), venga de donde venga,
+  y descarta la categoría que llegue. Una ruta colada en una reunión volvería a
+  activar la comprobación de nivel y las dos firmas.
+- **Paseo / Relax sí puede llevar ruta** (un paseo de trekking): sigue mostrando
+  la categoría, opcional.
+
+Igual que la otra marca, vive en la tabla: `formato_salida.lleva_ruta`.
+
 ### Por qué una columna y no una lista en el código
 
 La marca vive en la tabla: `formato_salida.exige_comprobar_nivel`. Los formatos
@@ -70,8 +88,14 @@ columna es `NOT NULL DEFAULT true`: un formato nuevo que no lo diga, frena.
 `exige_comprobar_nivel BOOLEAN NOT NULL DEFAULT true` en `formato_salida`;
 `false` para FS002, FS003 y FS005.
 
+`V25__formato_salida_lleva_ruta.sql`: columna `lleva_ruta BOOLEAN NOT NULL
+DEFAULT true`; `false` para FS002 y FS003.
+
 **Backend**
-- `FormatoSalida.exigeComprobarNivel`.
+- `FormatoSalida.exigeComprobarNivel` y `FormatoSalida.llevaRuta`; el segundo
+  viaja en `GET /salidas/lookups` para que los formularios sepan qué mostrar.
+- Al crear y al editar: ruta con formato que no la lleva → 400; la categoría se
+  descarta.
 - `SalidaService.evaluarNivel(salida, nivelSocio)`: un único punto que decide.
   Si la salida no tiene ruta y su formato no exige comprobar el nivel, devuelve
   apto sin hallazgos; en cualquier otro caso delega en
@@ -84,5 +108,8 @@ columna es `NOT NULL DEFAULT true`: un formato nuevo que no lo diga, frena.
   `PENDIENTE_APROBACION`. Y uno con ruta y formato «Evento social», que sigue
   mandando la ruta.
 
-**Frontend y mobile** — sin cambios. Los dos muestran la evaluación que devuelve
-el servidor; no deciden nada por su cuenta.
+**Frontend y mobile** — la evaluación de nivel no cambia: la muestran tal como
+la devuelve el servidor. El formulario de crear y editar salida sí: el formato
+va primero y, con Reunión o Evento social, no hay categoría, montaña ni ruta.
+Tests: cuatro de integración más (lookups, crear sin ruta, crear con ruta → 400,
+editar con ruta → 400) y dos del modelo en el móvil.

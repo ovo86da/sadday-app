@@ -102,7 +102,7 @@ public class SalidaService {
                 .toList();
 
         var formatosSalida = formatoSalidaRepo.findAllByOrderByOrdenAsc().stream()
-                .map(f -> new SalidaLookupsResponse.FormatoSalidaItem(f.getId(), f.getNombre()))
+                .map(f -> new SalidaLookupsResponse.FormatoSalidaItem(f.getId(), f.getNombre(), f.isLlevaRuta()))
                 .toList();
 
         var dignidades = dignidadRepo.findAll().stream()
@@ -159,6 +159,8 @@ public class SalidaService {
     @Auditable(accion = "CREATE_SALIDA", entidad = "salida", detalle = "Salida creada")
     @PreAuthorize("hasAnyRole('ADMIN', 'SECRETARIA', 'DIRECTIVO')")
     public SalidaResponse crear(CreateSalidaRequest request, UUID creadoPorId) {
+        FormatoSalida formato = findFormatoSalida(request.formatoSalidaId());
+        validarRutaSegunFormato(formato, request.rutaId());
         Ruta ruta = findRuta(request.rutaId());
         ClasificacionSocio nivel = resolverNivelMinimo(request.nivelMinimoRequeridoId());
         validarMinimoNoBajaDelDerivado(ruta, nivel);
@@ -171,9 +173,9 @@ public class SalidaService {
                 .fechaFin(request.fechaFin())
                 .horaEstimadaRegresoClub(request.horaEstimadaRegresoClub())
                 .ruta(ruta)
-                .tipoActividad(parseTipoActividad(request.tipoActividad()))
+                .tipoActividad(tipoActividadSegunFormato(formato, request.tipoActividad()))
                 .publicoObjetivo(findPublicoObjetivo(request.publicoObjetivoId()))
-                .formatoSalida(findFormatoSalida(request.formatoSalidaId()))
+                .formatoSalida(formato)
                 .nivelMinimoRequerido(nivel)
                 .capacidadMaxima(request.capacidadMaxima())
                 .creadoPor(creadoPor)
@@ -195,12 +197,14 @@ public class SalidaService {
         salida.setHoraEncuentroClub(request.horaEncuentroClub());
         salida.setFechaFin(request.fechaFin());
         salida.setHoraEstimadaRegresoClub(request.horaEstimadaRegresoClub());
+        FormatoSalida formato = findFormatoSalida(request.formatoSalidaId());
+        validarRutaSegunFormato(formato, request.rutaId());
         Ruta rutaNueva = findRuta(request.rutaId());
         validarMinimoNoBajaDelDerivado(rutaNueva, resolverNivelMinimo(request.nivelMinimoRequeridoId()));
         salida.setRuta(rutaNueva);
-        salida.setTipoActividad(parseTipoActividad(request.tipoActividad()));
+        salida.setTipoActividad(tipoActividadSegunFormato(formato, request.tipoActividad()));
         salida.setPublicoObjetivo(findPublicoObjetivo(request.publicoObjetivoId()));
-        salida.setFormatoSalida(findFormatoSalida(request.formatoSalidaId()));
+        salida.setFormatoSalida(formato);
         salida.setNivelMinimoRequerido(resolverNivelMinimo(request.nivelMinimoRequeridoId()));
         salida.setCapacidadMaxima(request.capacidadMaxima());
 
@@ -748,6 +752,24 @@ public class SalidaService {
         return publicoObjetivoRepo.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
                         "Público objetivo no encontrado: " + id));
+    }
+
+    /**
+     * Una reunión o un evento social no llevan ruta (FR-029). Se rechaza aquí y
+     * no solo en el formulario: la API es la frontera, y una ruta colada en una
+     * reunión volvería a activar la comprobación de nivel y las dos firmas.
+     */
+    private void validarRutaSegunFormato(FormatoSalida formato, Integer rutaId) {
+        if (formato != null && !formato.isLlevaRuta() && rutaId != null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Una salida con formato «" + formato.getNombre() + "» no lleva ruta.");
+        }
+    }
+
+    /** Sin ruta no hay categoría: para estos formatos se descarta la que llegue. */
+    private TipoActividad tipoActividadSegunFormato(FormatoSalida formato, String tipoActividad) {
+        if (formato != null && !formato.isLlevaRuta()) return null;
+        return parseTipoActividad(tipoActividad);
     }
 
     private FormatoSalida findFormatoSalida(String id) {

@@ -29,4 +29,13 @@ public class FormatoSalida {
     @Column(name = "exige_comprobar_nivel", nullable = false)
     @Builder.Default
     private boolean exigeComprobarNivel = true;
+
+    /**
+     * Si es false, la salida no tiene categoría ni ruta: una reunión o un evento
+     * social no van a ningún monte. El servidor rechaza una ruta para estos
+     * formatos. Ver FR-029.
+     */
+    @Column(name = "lleva_ruta", nullable = false)
+    @Builder.Default
+    private boolean llevaRuta = true;
 }

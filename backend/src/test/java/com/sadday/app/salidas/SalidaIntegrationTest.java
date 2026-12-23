@@ -713,6 +713,59 @@ class SalidaIntegrationTest extends AbstractIntegrationTest {
      * compromiso C002, por encima del techo de un principiante. Desde FR-028 el
      * mínimo tecleado no puede bajar del que exigen las dificultades de la ruta.
      */
+    // ── FR-029: Reunión y Evento social no llevan ruta ──────────────────────
+
+    private CreateSalidaRequest salidaConFormato(Integer rutaId, String tipoActividad, String formatoId) {
+        return new CreateSalidaRequest("Cena del club", LocalDate.of(2027, 2, 1), LocalTime.of(20, 0),
+                LocalDate.of(2027, 2, 1), null, rutaId, tipoActividad, "PO001", formatoId, null, (short) 30);
+    }
+
+    @Test
+    @DisplayName("FR-029 — los formatos dicen si llevan ruta: Reunión y Evento social no")
+    void lookups_formatosDicenSiLlevanRuta() throws Exception {
+        mockMvc.perform(get("/api/v1/salidas/lookups")
+                        .header("Authorization", "Bearer " + obtenerToken("admin.test")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.formatosSalida[?(@.id=='FS001')].llevaRuta").value(true))
+                .andExpect(jsonPath("$.data.formatosSalida[?(@.id=='FS002')].llevaRuta").value(false))
+                .andExpect(jsonPath("$.data.formatosSalida[?(@.id=='FS003')].llevaRuta").value(false))
+                .andExpect(jsonPath("$.data.formatosSalida[?(@.id=='FS005')].llevaRuta").value(true));
+    }
+
+    @Test
+    @DisplayName("FR-029 — Evento social sin ruta → 201, y la categoría que llegue se descarta")
+    void crear_eventoSocialSinRuta_returns201SinCategoria() throws Exception {
+        mockMvc.perform(post("/api/v1/salidas")
+                        .header("Authorization", "Bearer " + obtenerToken("directivo.test"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(salidaConFormato(null, "ALPINISMO", "FS003"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.rutaId").doesNotExist())
+                .andExpect(jsonPath("$.data.tipoActividad").doesNotExist());
+    }
+
+    /** La API es la frontera: una ruta colada en una reunión volvería a pedir las dos firmas. */
+    @Test
+    @DisplayName("FR-029 — Reunión con ruta → 400")
+    void crear_reunionConRuta_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/salidas")
+                        .header("Authorization", "Bearer " + obtenerToken("directivo.test"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(salidaConFormato(RUTA_ID, "ALPINISMO", "FS002"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("no lleva ruta")));
+    }
+
+    @Test
+    @DisplayName("FR-029 — editar una salida a Evento social sin quitar la ruta → 400")
+    void actualizar_aEventoSocialConRuta_returns400() throws Exception {
+        mockMvc.perform(put("/api/v1/salidas/" + SALIDA_PLANIFICADA)
+                        .header("Authorization", "Bearer " + obtenerToken("admin.test"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(salidaConFormato(RUTA_ID, "ALPINISMO", "FS003"))))
+                .andExpect(status().isBadRequest());
+    }
+
     private CreateSalidaRequest nuevaSalidaRequest(String nombre) {
         return nuevaSalidaRequest(nombre, "SO003");
     }

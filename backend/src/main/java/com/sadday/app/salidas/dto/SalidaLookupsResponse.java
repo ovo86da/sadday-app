@@ -10,6 +10,7 @@ public record SalidaLookupsResponse(
         List<String> estadosInscripcion
 ) {
     public record PublicoObjetivoItem(String id, String nombre) {}
-    public record FormatoSalidaItem(String id, String nombre) {}
+    /** {@code llevaRuta}: si es false, el formulario no muestra categoría ni ruta (FR-029). */
+    public record FormatoSalidaItem(String id, String nombre, boolean llevaRuta) {}
     public record DignidadItem(Integer id, String nombre, String descripcion) {}
 }

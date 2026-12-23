@@ -15,6 +15,8 @@ export interface PublicoObjetivoItem {
 export interface FormatoSalidaItem {
   id: string
   nombre: string
+  /** False en Reunión y Evento social: sin categoría ni ruta (FR-029). */
+  llevaRuta: boolean
 }
 
 export interface DignidadItem {
