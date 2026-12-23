@@ -51,7 +51,11 @@ sadday:
   mail:
     from:     ${MAIL_FROM:noreply@sadday-local.test}
     app-url:  ${APP_URL:http://localhost:5173}
-    cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:5174}
+    # Vite escucha en 127.0.0.1 (frontend/vite.config.ts) y es el enlace que
+    # imprime al arrancar. Para el navegador `localhost` y `127.0.0.1` son
+    # orígenes distintos: sin los dos, entrar por el enlace de Vite da 403
+    # "Invalid CORS request" en el login.
+    cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174}
 
   s3:
     bucket:     ${S3_BUCKET:sadday-local}
