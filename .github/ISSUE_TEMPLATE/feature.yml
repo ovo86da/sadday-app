@@ -1,0 +1,59 @@
+name: Feature
+description: New functionality or a change in how the system behaves
+title: "feat: "
+labels: ["feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A ticket is **ready** when an agent could implement it without asking anything.
+        Open questions go in "Open decisions" and the ticket gets `needs-decision` instead of `ready`.
+        **Never describe an unfixed vulnerability here** — the repo is public. Use a private security advisory.
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The real problem and who it affects. This is what makes the decision understandable a year from now.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: Functional detail — screens, rules, roles, limits.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable statements. Each one should become at least one test.
+      placeholder: |
+        - [ ] A member can register up to 5 passkeys from Profile → Security
+        - [ ] A 6th registration is rejected by the server, not only hidden in the UI
+    validations:
+      required: true
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Open decisions
+      description: Anything still undecided. If not empty, the ticket is `needs-decision`, not `ready`.
+  - type: input
+    id: fr
+    attributes:
+      label: Feature request document
+      description: Behaviour changes need an FR in docs/feature_request/ (e.g. FR-030).
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: Impact
+      options:
+        - label: "High impact — touches authentication, sessions, permissions, PII/health data, file uploads or a new public endpoint. Requires a threat model (docs/security/threat-models/)."
+        - label: Affects mobile
+  - type: textarea
+    id: e2e
+    attributes:
+      label: E2E coverage
+      description: Which user flows the Playwright tests must cover. Every ticket ships with its E2E.
+    validations:
+      required: true

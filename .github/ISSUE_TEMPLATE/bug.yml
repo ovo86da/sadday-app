@@ -1,0 +1,43 @@
+name: Bug
+description: Something does not behave as it should
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never describe an unfixed vulnerability here** — the repo is public. Use a private security advisory.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: Observed behaviour, with the exact error message if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Log in as `socio`
+        2. Open Salidas → ...
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where
+      description: File and line if known, environment (local / staging), web or mobile.
+  - type: textarea
+    id: e2e
+    attributes:
+      label: Regression test
+      description: The test that would have caught this. The fix ships with it.
+    validations:
+      required: true

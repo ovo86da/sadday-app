@@ -10,7 +10,7 @@ mirando el código**. Lo demás está en `docs/` y se consulta cuando hace falta
 
 | Ruta | Stack |
 |---|---|
-| `backend/` | Java 21, Spring Boot 4.0.8, PostgreSQL 16, Flyway (V1–V19), JWT RS256, Argon2id, 2FA TOTP |
+| `backend/` | Java 21, Spring Boot 4.1.4, PostgreSQL 16, Flyway (V1–V25), JWT RS256, Argon2id, 2FA TOTP |
 | `frontend/` | React 19, TypeScript, Vite, Tailwind, Zustand, TanStack Query, pnpm |
 | `mobile/` | Flutter, Riverpod, go_router, dio. Flavors: `dev`, `staging`, `prod` |
 | `mcp/` | Servidor MCP en Node/TS, herramientas de solo lectura |
@@ -93,6 +93,23 @@ rama → PR a develop → Snyk + Semgrep → merge → staging → (humano) → 
 - Cambios funcionales: ver `docs/feature_request/README.md`. Siguiente FR libre
   lo indica ese índice.
 - Bugs y CVEs → issues de GitHub. Cambios de comportamiento → un FR.
+
+### Tickets
+
+La cola de trabajo es **GitHub Issues**. Se crean con `/ticket` (plantillas en
+`.github/ISSUE_TEMPLATE/`). Lo que surja en una conversación para hacer más
+tarde se propone como ticket en vez de quedarse en el chat.
+
+- `ready` = se puede implementar sin preguntar nada. `needs-decision` = falta
+  una decisión de producto, y esa es **del usuario**, nunca del agente.
+- `high-impact` (auth, permisos, datos personales, ficheros, endpoint público)
+  exige un threat model en `docs/security/threat-models/` **antes** de
+  implementar.
+- Todo ticket se entrega con su **E2E ejecutado**, PR con `Closes #N` y CI en
+  verde. **El merge lo hace el usuario**; el ticket se cierra solo al mergear.
+- Una vulnerabilidad sin arreglar **nunca** va en un issue: el repo es público.
+  Va en un aviso de seguridad privado.
+- Los comandos (skills) se nombran en inglés.
 
 ## Verificar antes de dar algo por bueno
 
