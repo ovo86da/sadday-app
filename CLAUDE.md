@@ -45,6 +45,8 @@ infisical run --env=dev -- ./mvnw spring-boot:run -Dspring-boot.run.profiles=loc
 Ojo: lo que Infisical traiga **sobreescribe** los defaults locales. Si su
 `MAIL_HOST` apunta a SES, se envían correos de verdad en vez de quedarse en
 mailpit; si `CORS_ORIGINS` no incluye `localhost:5173`, el login falla con 403.
+Y si se define, debe llevar también `http://127.0.0.1:5173`: es el enlace que
+imprime Vite, y para el navegador es otro origen.
 Ver qué inyectaría, sin aplicarlo:
 
 ```bash
