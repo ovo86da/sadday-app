@@ -1,0 +1,26 @@
+name: Task
+description: Tech debt, tooling, docs or test coverage — no user-visible behaviour change
+title: "chore: "
+labels: ["tech-debt"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What and why
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Checkable statements.
+      placeholder: |
+        - [ ] `npm run bundle` succeeds in mcp/
+        - [ ] release-mcp.yml run on the branch is green
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Context, links, files involved.
