@@ -766,6 +766,54 @@ class SalidaIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // ── FR-029: reuniones y eventos sociales se cancelan hasta el último momento ──
+
+    /** Salida que empieza MAÑANA (dentro de las 48 h) con el socio ya INSCRITO; devuelve el participanteId. */
+    private long socioInscritoEnSalidaDeManana(UUID salidaId, String formatoId) {
+        LocalDate manana = LocalDate.now().plusDays(1);
+        jdbc.update("INSERT INTO salida (id, nombre, fecha_inicio, hora_encuentro_club, fecha_fin, "
+                        + "publico_objetivo_id, formato_salida_id, estado, creado_por_id, created_at, updated_at) "
+                        + "VALUES (?, 'Mañana', ?, '19:00:00', ?, 'PO001', ?, 'PLANIFICADA', ?, NOW(), NOW())",
+                salidaId, manana, manana, formatoId, ADMIN_ID);
+        return jdbc.queryForObject("INSERT INTO salida_participantes "
+                        + "(salida_id, socio_id, estado_inscripcion, created_at, updated_at) "
+                        + "VALUES (?, ?, 'INSCRITO', NOW(), NOW()) RETURNING id",
+                Long.class, salidaId, SOCIO_ID);
+    }
+
+    @Test
+    @DisplayName("FR-029 — Reunión mañana: se puede cancelar dentro de las 48 h → 204")
+    void cancelar_reunionDentroDe48h_returns204() throws Exception {
+        UUID salidaId = UUID.randomUUID();
+        long participanteId = socioInscritoEnSalidaDeManana(salidaId, "FS002");
+        String token = obtenerToken("socio.test");
+
+        // La respuesta lo dice, para que la web y el móvil no repitan la regla.
+        mockMvc.perform(get("/api/v1/salidas/" + salidaId).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.data.aplicaPlazoCancelacion").value(false));
+
+        mockMvc.perform(delete("/api/v1/salidas/" + salidaId + "/inscripciones/" + participanteId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+    }
+
+    /** El otro lado: una salida de campo mañana sigue sin poder cancelarse. */
+    @Test
+    @DisplayName("FR-029 — Salida de campo mañana: dentro de las 48 h no se cancela → 400")
+    void cancelar_salidaDeCampoDentroDe48h_returns400() throws Exception {
+        UUID salidaId = UUID.randomUUID();
+        long participanteId = socioInscritoEnSalidaDeManana(salidaId, "FS001");
+        String token = obtenerToken("socio.test");
+
+        mockMvc.perform(get("/api/v1/salidas/" + salidaId).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.data.aplicaPlazoCancelacion").value(true));
+
+        mockMvc.perform(delete("/api/v1/salidas/" + salidaId + "/inscripciones/" + participanteId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("48 horas")));
+    }
+
     private CreateSalidaRequest nuevaSalidaRequest(String nombre) {
         return nuevaSalidaRequest(nombre, "SO003");
     }

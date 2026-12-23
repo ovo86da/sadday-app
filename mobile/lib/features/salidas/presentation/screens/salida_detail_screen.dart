@@ -893,6 +893,8 @@ class _InscripcionPanel extends StatelessWidget {
 
     bool puedeCancelarInscrito() {
       if (mine == null || salida.fechaInicio == null) return true;
+      // Reunión y evento social: sin plazo, lo decide el servidor (FR-029).
+      if (!salida.aplicaPlazoCancelacion) return true;
       final cutoff =
           salida.fechaInicio!.subtract(const Duration(hours: 48));
       return DateTime.now().isBefore(cutoff);

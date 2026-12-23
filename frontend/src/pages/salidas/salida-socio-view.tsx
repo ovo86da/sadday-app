@@ -153,12 +153,14 @@ export function ProximasSalidasTab() {
     inscripcionesCerradas,
     nivelMinimoNombre,
     fechaInicio,
+    aplicaPlazoCancelacion,
   }: {
     salidaId: string
     llena: boolean
     inscripcionesCerradas: boolean
     nivelMinimoNombre: string | null
     fechaInicio: string
+    aplicaPlazoCancelacion: boolean
   }) {
     const historialEntry = inscripcionEnHistorial.get(salidaId)
     // ID del participante: puede venir de sesión actual o del historial cargado
@@ -226,12 +228,14 @@ export function ProximasSalidasTab() {
       },
     })
 
-    // ¿Puede cancelar? PENDIENTE siempre; INSCRITO solo si faltan > 48h; ninguno si inscripciones cerradas
+    // ¿Puede cancelar? PENDIENTE siempre; INSCRITO solo si faltan > 48h (salvo reunión o
+    // evento social, que lo decide el servidor: FR-029); ninguno si inscripciones cerradas
     const puedeCancel = (() => {
       if (!participanteId) return false
       if (inscripcionesCerradas) return false
       if (estadoActual === "PENDIENTE_APROBACION") return true
       if (estadoActual === "INSCRITO") {
+        if (!aplicaPlazoCancelacion) return true
         const cutoff = new Date(fechaInicio + "T00:00:00").getTime() - 48 * 3600 * 1000
         return Date.now() < cutoff
       }
@@ -580,7 +584,7 @@ export function ProximasSalidasTab() {
                   <span className="text-xs text-muted-foreground">
                     {s.totalInscritos}{s.capacidadMaxima ? `/${s.capacidadMaxima}` : ""} inscritos
                   </span>
-                  <InscribirButton salidaId={s.id} llena={llena} inscripcionesCerradas={cerrada} nivelMinimoNombre={s.nivelMinimoNombre} fechaInicio={s.fechaInicio} />
+                  <InscribirButton salidaId={s.id} llena={llena} inscripcionesCerradas={cerrada} nivelMinimoNombre={s.nivelMinimoNombre} fechaInicio={s.fechaInicio} aplicaPlazoCancelacion={s.aplicaPlazoCancelacion ?? true} />
                 </div>
               </div>
             )

@@ -68,6 +68,21 @@ exigía al guardar—.
 
 Igual que la otra marca, vive en la tabla: `formato_salida.lleva_ruta`.
 
+### Tarjeta con el formato, y sin plazo de cancelación para reuniones
+
+Añadido el 2026-12-23, también al probar:
+
+- La tarjeta de cada salida (web y móvil) muestra el **formato**. Las salidas
+  sin ruta no tienen categoría y solo se veían el nombre y la fecha.
+- Una inscripción confirmada se puede cancelar hasta 48 horas antes de la
+  salida. En una **Reunión** o un **Evento social** ese plazo **no se aplica**:
+  el grupo, el transporte y los permisos que justifican el plazo no existen en
+  una cena. El servidor decide y lo envía en cada salida
+  (`aplicaPlazoCancelacion`); la web y el móvil solo lo leen. Usa la misma
+  marca `lleva_ruta`: son exactamente los formatos que no van al monte.
+- Cuando una inscripción ya no se puede cancelar, la tarjeta lo dice en vez de
+  un «Inscrito» sin botón.
+
 ### Por qué una columna y no una lista en el código
 
 La marca vive en la tabla: `formato_salida.exige_comprobar_nivel`. Los formatos

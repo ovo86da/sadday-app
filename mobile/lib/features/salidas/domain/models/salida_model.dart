@@ -21,6 +21,7 @@ class Salida {
     this.totalInscritos,
     this.inscripcionesCerradas = false,
     this.jefe,
+    this.aplicaPlazoCancelacion = true,
   });
 
   final String id; // UUID
@@ -42,6 +43,10 @@ class Salida {
   final bool inscripcionesCerradas;
   final SalidaJefe? jefe;
 
+  /// False en Reunión y Evento social: se puede cancelar hasta el último
+  /// momento (FR-029). Lo decide el servidor; si no lo manda, hay plazo.
+  final bool aplicaPlazoCancelacion;
+
   factory Salida.fromJson(Map<String, dynamic> j) => Salida(
         id: j['id']?.toString() ?? '',
         nombre: j['nombre'] as String? ?? '',
@@ -62,6 +67,7 @@ class Salida {
         capacidadMaxima: (j['capacidadMaxima'] as num?)?.toInt(),
         totalInscritos: (j['totalInscritos'] as num?)?.toInt(),
         inscripcionesCerradas: j['inscripcionesCerradas'] as bool? ?? false,
+        aplicaPlazoCancelacion: j['aplicaPlazoCancelacion'] as bool? ?? true,
       );
 }
 
@@ -161,11 +167,13 @@ class SalidaDetalle extends Salida {
     super.rutaNombre,
     super.montanaNombre,
     super.tipoActividad,
+    super.formatoNombre,
     super.nivelMinimo,
     super.capacidadMaxima,
     super.totalInscritos,
     super.inscripcionesCerradas,
     super.jefe,
+    super.aplicaPlazoCancelacion,
     this.descripcion,
     this.publicoObjetivo,
     this.motivoCancelacion,
@@ -210,10 +218,12 @@ class SalidaDetalle extends Salida {
       rutaNombre: base.rutaNombre,
       montanaNombre: base.montanaNombre,
       tipoActividad: base.tipoActividad,
+      formatoNombre: base.formatoNombre,
       nivelMinimo: base.nivelMinimo,
       capacidadMaxima: base.capacidadMaxima,
       totalInscritos: base.totalInscritos,
       inscripcionesCerradas: base.inscripcionesCerradas,
+      aplicaPlazoCancelacion: base.aplicaPlazoCancelacion,
       jefe: jefe,
       descripcion: j['descripcion'] as String?,
       publicoObjetivo: j['publicoObjetivoNombre'] as String?,

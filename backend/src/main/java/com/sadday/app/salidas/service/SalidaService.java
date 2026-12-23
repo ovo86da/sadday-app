@@ -408,8 +408,9 @@ public class SalidaService {
                     "No se puede cancelar una inscripción en estado " + estado);
         }
 
-        // INSCRITO: solo se permite cancelar hasta 48 horas antes del inicio de la salida
-        if (estado == EstadoInscripcion.INSCRITO) {
+        // INSCRITO: solo se permite cancelar hasta 48 horas antes del inicio de la
+        // salida. No en una reunión o un evento social (FR-029).
+        if (estado == EstadoInscripcion.INSCRITO && aplicaPlazoCancelacion(salida)) {
             LocalDateTime limite = participante.getSalida().getFechaInicio()
                     .atStartOfDay()
                     .minusHours(48);
@@ -941,6 +942,21 @@ public class SalidaService {
         return nivelRutaService.evaluar(salida.getRuta(), nivelSocio);
     }
 
+    /**
+     * Si una inscripción confirmada solo se puede cancelar hasta 48 horas antes.
+     *
+     * <p>El plazo existe porque en una salida al monte el grupo, el transporte y
+     * los permisos ya están organizados. Una reunión o un evento social no van a
+     * ningún monte —son los formatos que no llevan ruta— y se pueden cancelar
+     * hasta el último momento (FR-029). Sin formato, se aplica el plazo.
+     *
+     * <p>Viaja en la respuesta para que la web y el móvil no repitan la regla.
+     */
+    private boolean aplicaPlazoCancelacion(Salida salida) {
+        FormatoSalida formato = salida.getFormatoSalida();
+        return formato == null || formato.isLlevaRuta();
+    }
+
     private boolean tieneRolPrivilegiado() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null) return false;
@@ -1110,7 +1126,8 @@ public class SalidaService {
                 participanteResponses,
                 documentosPermiso,
                 salida.getCreatedAt(),
-                salida.getUpdatedAt()
+                salida.getUpdatedAt(),
+                aplicaPlazoCancelacion(salida)
         );
     }
 
@@ -1132,7 +1149,8 @@ public class SalidaService {
                 s.getEstado(),
                 s.getMotivoCancelacion(),
                 tieneInforme,
-                s.getCreatedAt()
+                s.getCreatedAt(),
+                aplicaPlazoCancelacion(s)
         );
     }
 

@@ -24,5 +24,7 @@ public record SalidaSummaryResponse(
         EstadoSalida estado,
         String motivoCancelacion,
         boolean tieneInforme,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        /** False en Reunión y Evento social: se puede cancelar hasta el último momento (FR-029). */
+        boolean aplicaPlazoCancelacion
 ) {}

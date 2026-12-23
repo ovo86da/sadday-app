@@ -182,6 +182,7 @@ Si la solicitud es negada o el socio cancela, el cupo se libera.
 Mientras la inscripción está en `PENDIENTE_APROBACION`, el socio puede **cancelarla en cualquier momento** sin restricción de tiempo (es solo una solicitud, no un compromiso confirmado).
 
 Una vez aprobado (`INSCRITO`), el plazo de cancelación es de hasta **48 horas antes** del inicio de la salida.
+En una **Reunión** o un **Evento social** no hay plazo: se puede cancelar hasta el último momento (FR-029).
 
 ---
 

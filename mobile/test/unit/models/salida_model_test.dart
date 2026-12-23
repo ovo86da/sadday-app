@@ -101,4 +101,12 @@ void main() {
     expect(s.formatoNombre, 'Evento social');
     expect(Salida.fromJson(_baseJson).formatoNombre, isNull);
   });
+
+  test('aplicaPlazoCancelacion viene del servidor; si falta, hay plazo', () {
+    expect(Salida.fromJson(_baseJson).aplicaPlazoCancelacion, isTrue);
+    final d = SalidaDetalle.fromJson(
+        {..._baseJson, 'aplicaPlazoCancelacion': false, 'formatoSalidaNombre': 'Reunión'});
+    expect(d.aplicaPlazoCancelacion, isFalse);
+    expect(d.formatoNombre, 'Reunión');
+  });
 }
