@@ -1,4 +1,4 @@
-import { useId, useState, useEffect } from "react"
+import { useId, useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -72,7 +72,17 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
     nivelMinimoRequeridoId: "", capacidadMaxima: "",
   })
 
-  useEffect(() => {
+  // Se rellena durante el render cuando cambia su origen, no en un efecto ni una
+  // sola vez al montar: al reabrir tras guardar, la caché entrega primero los
+  // datos viejos y luego los nuevos, y el formulario tiene que quedarse con estos.
+  const [origen, setOrigen] = useState<{
+    mode: Props["mode"]; open: boolean; salidaData: typeof salidaData; rutaActual: typeof rutaActual
+  } | null>(null)
+  if (
+    origen === null || origen.mode !== mode || origen.open !== open ||
+    origen.salidaData !== salidaData || origen.rutaActual !== rutaActual
+  ) {
+    setOrigen({ mode, open, salidaData, rutaActual })
     if (mode === "edit" && salidaData) {
       if (salidaData.rutaId && rutaActual) {
         setCategoria(rutaActual.tipoActividad)
@@ -107,7 +117,7 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
         nivelMinimoRequeridoId: "", capacidadMaxima: "",
       })
     }
-  }, [mode, salidaData, rutaActual, open])
+  }
 
   const update = (field: string, value: string) => setForm((p) => ({ ...p, [field]: value }))
 
