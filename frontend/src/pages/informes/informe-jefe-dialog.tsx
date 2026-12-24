@@ -9,7 +9,7 @@
  * - Marcar participantes como "No fue" (NO_FUE) o reactivarlos (INSCRITO).
  * - Agregar participantes adicionales que se unieron el día de la salida.
  */
-import { useState, useRef } from "react"
+import { useId, useState, useRef } from "react"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog"
@@ -58,6 +58,7 @@ interface Props {
 // Mantiene su propio estado string para permitir entrada parcial como "1." sin snapping.
 
 interface MoneyInputProps {
+  id?: string
   value: number | null | undefined
   onChange: (v: number | null) => void
   placeholder?: string
@@ -65,7 +66,7 @@ interface MoneyInputProps {
   min?: number
 }
 
-function MoneyInput({ value, onChange, placeholder = "0.00", className, min }: MoneyInputProps) {
+function MoneyInput({ id, value, onChange, placeholder = "0.00", className, min }: MoneyInputProps) {
   const [display, setDisplay] = useState(() => (value != null ? String(value) : ""))
 
   const [prevValue, setPrevValue] = useState(value)
@@ -91,6 +92,7 @@ function MoneyInput({ value, onChange, placeholder = "0.00", className, min }: M
 
   return (
     <Input
+      id={id}
       type="text"
       inputMode="decimal"
       placeholder={placeholder}
@@ -121,6 +123,7 @@ function ContactoBuscarInput({
   label,
   placeholder = "Buscar por nombre o teléfono...",
 }: ContactoBuscarInputProps) {
+  const uid = useId()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState("")
   const [showCreate, setShowCreate] = useState(false)
@@ -173,7 +176,7 @@ function ContactoBuscarInput({
   return (
     <div className="space-y-1">
       {label && (
-        <label className="text-xs text-muted-foreground">{label}</label>
+        <label htmlFor={`${uid}-buscar`} className="text-xs text-muted-foreground">{label}</label>
       )}
       {selected ? (
         <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
@@ -200,6 +203,7 @@ function ContactoBuscarInput({
           <Popover open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setShowCreate(false); setQ("") } }}>
             <PopoverTrigger asChild>
               <button
+                id={`${uid}-buscar`}
                 type="button"
                 className="flex w-full items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
                 onClick={() => { setOpen(true); setTimeout(() => inputRef.current?.focus(), 50) }}
@@ -396,6 +400,7 @@ function SegmentoRow({
   contactoNombre,
   contactoTelefono,
 }: SegmentoRowProps) {
+  const uid = useId()
   function set<K extends keyof SegmentoViajeRequest>(k: K, v: SegmentoViajeRequest[K]) {
     onChange({ ...segmento, [k]: v })
   }
@@ -418,8 +423,9 @@ function SegmentoRow({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="text-xs text-muted-foreground">Origen</label>
+          <label htmlFor={`${uid}-origen`} className="text-xs text-muted-foreground">Origen</label>
           <Input
+            id={`${uid}-origen`}
             placeholder="Ej: Club Sadday"
             value={segmento.origen}
             onChange={(e) => set("origen", e.target.value)}
@@ -427,8 +433,9 @@ function SegmentoRow({
           />
         </div>
         <div className="space-y-1">
-          <label className="text-xs text-muted-foreground">Destino</label>
+          <label htmlFor={`${uid}-destino`} className="text-xs text-muted-foreground">Destino</label>
           <Input
+            id={`${uid}-destino`}
             placeholder="Ej: Parqueadero base"
             value={segmento.destino}
             onChange={(e) => set("destino", e.target.value)}
@@ -460,14 +467,14 @@ function SegmentoRow({
         <div className="space-y-3 pl-1 border-l-2 border-primary/30 ml-1">
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Tipo de vehículo</label>
+              <label htmlFor={`${uid}-tipoDeVehiculo`} className="text-xs text-muted-foreground">Tipo de vehículo</label>
               <Select
                 value={segmento.tipoTransporte ?? "none"}
                 onValueChange={(v) =>
                   set("tipoTransporte", v === "none" ? null : (v as TipoTransporte))
                 }
               >
-                <SelectTrigger className="h-8 text-sm">
+                <SelectTrigger id={`${uid}-tipoDeVehiculo`} className="h-8 text-sm">
                   <SelectValue placeholder="Tipo..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -481,8 +488,9 @@ function SegmentoRow({
               </Select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Costo total ($)</label>
+              <label htmlFor={`${uid}-costoIndividual`} className="text-xs text-muted-foreground">Costo total ($)</label>
               <MoneyInput
+                id={`${uid}-costoIndividual`}
                 value={segmento.costoIndividual}
                 onChange={(v) => set("costoIndividual", v)}
                 className="h-8 text-sm"
@@ -568,6 +576,7 @@ const EMPTY_FORM: CreateInformeRequest = {
 // ─── Main dialog ─────────────────────────────────────────────────────────────
 
 export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }: Props) {
+  const uid = useId()
   const { data: salida } = useSalidaDetail(salidaId)
   const { data: informe } = useInforme(salidaId)
   const isEditing = !!informe
@@ -850,12 +859,12 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
             {/* ¿Se realizó? + ¿Lograron la cumbre? */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">¿La salida se realizó?</label>
+                <label htmlFor={`${uid}-laSalidaSeRealizo`} className="text-xs font-medium text-muted-foreground">¿La salida se realizó?</label>
                 <Select
                   value={form.seRealizo ? "si" : "no"}
                   onValueChange={(v) => set("seRealizo", v === "si")}
                 >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-laSalidaSeRealizo`}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="si">Sí, se realizó</SelectItem>
                     <SelectItem value="no">No se realizó</SelectItem>
@@ -863,12 +872,12 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
                 </Select>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">¿Lograron la cumbre?</label>
+                <label htmlFor={`${uid}-lograronLaCumbre`} className="text-xs font-medium text-muted-foreground">¿Lograron la cumbre?</label>
                 <Select
                   value={form.lograronCumbre ? "si" : "no"}
                   onValueChange={(v) => set("lograronCumbre", v === "si")}
                 >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-lograronLaCumbre`}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="si">Sí, cumbre lograda</SelectItem>
                     <SelectItem value="no">No se llegó a la cumbre</SelectItem>
@@ -893,8 +902,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
                   { key: "horaRegresoClub", label: "Regreso al club" },
                 ] as { key: keyof CreateInformeRequest; label: string }[]).map(({ key, label }) => (
                   <div key={key} className="space-y-1">
-                    <label className="text-xs text-muted-foreground">{label}</label>
+                    <label htmlFor={`${uid}-${key}`} className="text-xs text-muted-foreground">{label}</label>
                     <Input
+                      id={`${uid}-${key}`}
                       type="time"
                       value={(form[key] as string | undefined) ?? ""}
                       onChange={(e) => set(key, e.target.value || undefined)}
@@ -906,10 +916,11 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
 
             {/* Condiciones */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">
+              <label htmlFor={`${uid}-condicionesMeteorologicas`} className="text-xs font-medium text-muted-foreground">
                 Condiciones meteorológicas
               </label>
               <Input
+                id={`${uid}-condicionesMeteorologicas`}
                 placeholder="Ej: Soleado, viento moderado..."
                 value={form.condicionesMeterologicas ?? ""}
                 onChange={(e) => set("condicionesMeterologicas", e.target.value || undefined)}
@@ -1016,8 +1027,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
                     placeholder="Buscar guía..."
                   />
                   <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">Costo ($)</label>
+                    <label htmlFor={`${uid}-costoGuia`} className="text-xs text-muted-foreground">Costo ($)</label>
                     <MoneyInput
+                      id={`${uid}-costoGuia`}
                       value={form.costoGuia}
                       onChange={(v) => set("costoGuia", v)}
                     />
@@ -1027,14 +1039,14 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
 
               {!form.alquiloGuia && (
                 <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground">
+                  <label htmlFor={`${uid}-socioQueActuoComoGuia`} className="text-xs text-muted-foreground">
                     Socio que actuó como guía (opcional)
                   </label>
                   <Select
                     value={form.guiaSocioId ?? "none"}
                     onValueChange={(v) => set("guiaSocioId", v === "none" ? null : v)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id={`${uid}-socioQueActuoComoGuia`}>
                       <SelectValue placeholder="Ninguno / No aplica" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1087,8 +1099,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
                   <div className="space-y-3 pl-1 border-l-2 border-primary/30 ml-1">
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Nombre del refugio</label>
+                        <label htmlFor={`${uid}-nombreDelRefugio`} className="text-xs text-muted-foreground">Nombre del refugio</label>
                         <Input
+                          id={`${uid}-nombreDelRefugio`}
                           placeholder="Ej: Refugio Whymper"
                           value={form.nombreRefugio ?? ""}
                           onChange={(e) => set("nombreRefugio", e.target.value || null)}
@@ -1096,8 +1109,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Costo ($)</label>
+                        <label htmlFor={`${uid}-costoRefugio`} className="text-xs text-muted-foreground">Costo ($)</label>
                         <MoneyInput
+                          id={`${uid}-costoRefugio`}
                           value={form.costoRefugio}
                           onChange={(v) => set("costoRefugio", v)}
                           className="h-8 text-sm"
@@ -1143,8 +1157,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
                   <div className="space-y-3 pl-1 border-l-2 border-primary/30 ml-1">
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Nombre del camping</label>
+                        <label htmlFor={`${uid}-nombreDelCamping`} className="text-xs text-muted-foreground">Nombre del camping</label>
                         <Input
+                          id={`${uid}-nombreDelCamping`}
                           placeholder="Ej: Camping Chimborazo"
                           value={form.nombreCamping ?? ""}
                           onChange={(e) => set("nombreCamping", e.target.value || null)}
@@ -1152,8 +1167,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Costo ($)</label>
+                        <label htmlFor={`${uid}-costoCamping`} className="text-xs text-muted-foreground">Costo ($)</label>
                         <MoneyInput
+                          id={`${uid}-costoCamping`}
                           value={form.costoCamping}
                           onChange={(v) => set("costoCamping", v)}
                           className="h-8 text-sm"
@@ -1211,11 +1227,12 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
               {form.dondeAutos && DONDE_AUTOS_REQUIERE_DESCRIPCION.includes(form.dondeAutos) && (
                 <div className="space-y-2 pl-1 border-l-2 border-primary/30 ml-1">
                   <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">
+                    <label htmlFor={`${uid}-autosDescripcion`} className="text-xs text-muted-foreground">
                       {DONDE_AUTOS_LABEL_DESCRIPCION[form.dondeAutos] ?? "Dirección"}{" "}
                       <span className="text-destructive">*</span>
                     </label>
                     <Input
+                      id={`${uid}-autosDescripcion`}
                       placeholder={
                         form.dondeAutos === "BASE_MONTANA"
                           ? "Ej: Al inicio del sendero, junto al letrero..."
@@ -1227,8 +1244,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">Link de ubicación (opcional)</label>
+                    <label htmlFor={`${uid}-linkDeUbicacion`} className="text-xs text-muted-foreground">Link de ubicación (opcional)</label>
                     <Input
+                      id={`${uid}-linkDeUbicacion`}
                       placeholder="https://maps.google.com/..."
                       value={form.autosLinkUbicacion ?? ""}
                       onChange={(e) => set("autosLinkUbicacion", e.target.value || null)}
@@ -1267,8 +1285,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
                   </div>
                   {form.costoParqueadero != null && (
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">Costo del parqueadero ($)</label>
+                      <label htmlFor={`${uid}-costoParqueadero`} className="text-xs text-muted-foreground">Costo del parqueadero ($)</label>
                       <MoneyInput
+                        id={`${uid}-costoParqueadero`}
                         value={form.costoParqueadero}
                         onChange={(v) => set("costoParqueadero", v ?? 0)}
                         className="h-8 text-sm"
@@ -1287,8 +1306,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Costo total del viaje ($)</label>
+                <label htmlFor={`${uid}-costoTotal`} className="text-xs text-muted-foreground">Costo total del viaje ($)</label>
                 <MoneyInput
+                  id={`${uid}-costoTotal`}
                   value={form.costoTotal}
                   onChange={(v) => set("costoTotal", v)}
                   placeholder="0.00"
@@ -1296,8 +1316,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Costo por persona ($)</label>
+                <label htmlFor={`${uid}-costoPorPersona`} className="text-xs text-muted-foreground">Costo por persona ($)</label>
                 <MoneyInput
+                  id={`${uid}-costoPorPersona`}
                   value={form.costoPorPersona}
                   onChange={(v) => set("costoPorPersona", v)}
                   placeholder="0.00"
@@ -1307,8 +1328,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
 
             {/* Crónica */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Crónica de la salida</label>
+              <label htmlFor={`${uid}-cronicaDeLaSalida`} className="text-xs font-medium text-muted-foreground">Crónica de la salida</label>
               <Textarea
+                id={`${uid}-cronicaDeLaSalida`}
                 rows={5}
                 placeholder="Narra cómo fue la salida..."
                 value={form.cronica ?? ""}
@@ -1318,8 +1340,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
 
             {/* Observaciones */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Observaciones</label>
+              <label htmlFor={`${uid}-observaciones`} className="text-xs font-medium text-muted-foreground">Observaciones</label>
               <Textarea
+                id={`${uid}-observaciones`}
                 rows={3}
                 placeholder="Incidencias, aspectos técnicos..."
                 value={form.observaciones ?? ""}
@@ -1329,8 +1352,9 @@ export function InformeJefeDialog({ open, onClose, salidaId, horaEncuentroClub }
 
             {/* Comentarios varios */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Comentarios varios</label>
+              <label htmlFor={`${uid}-comentariosVarios`} className="text-xs font-medium text-muted-foreground">Comentarios varios</label>
               <Textarea
+                id={`${uid}-comentariosVarios`}
                 rows={2}
                 placeholder="Cualquier otro comentario..."
                 value={form.comentariosVarios ?? ""}

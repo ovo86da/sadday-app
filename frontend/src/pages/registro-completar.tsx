@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react"
+import { useId, useState, useMemo, useCallback } from "react"
 import { Link, useSearchParams, useNavigate } from "react-router"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -472,6 +472,7 @@ function Step2PersonalData({
   onBack: () => void
   onNext: (updatedData: WizardData) => void
 }) {
+  const uid = useId()
   const isCsv = tokenInfo.fromCsvImport
   const schema = isCsv ? step2SchemaCsv : step2Schema
 
@@ -546,13 +547,13 @@ function Step2PersonalData({
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-sm font-medium text-foreground">Nombre *</label>
-              <input {...register("nombre")} className={inputClass} placeholder="Tu nombre" />
+              <label htmlFor={`${uid}-nombre`} className="text-sm font-medium text-foreground">Nombre *</label>
+              <input id={`${uid}-nombre`} {...register("nombre")} className={inputClass} placeholder="Tu nombre" />
               <FieldError message={errors.nombre?.message} />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-foreground">Apellido *</label>
-              <input {...register("apellido")} className={inputClass} placeholder="Tu apellido" />
+              <label htmlFor={`${uid}-apellido`} className="text-sm font-medium text-foreground">Apellido *</label>
+              <input id={`${uid}-apellido`} {...register("apellido")} className={inputClass} placeholder="Tu apellido" />
               <FieldError message={errors.apellido?.message} />
             </div>
           </div>
@@ -560,13 +561,13 @@ function Step2PersonalData({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
-            <label className="text-sm font-medium text-foreground">Fecha de nacimiento *</label>
-            <input {...register("fechaNacimiento")} type="date" className={inputClass} />
+            <label htmlFor={`${uid}-fechaDeNacimiento`} className="text-sm font-medium text-foreground">Fecha de nacimiento *</label>
+            <input id={`${uid}-fechaDeNacimiento`} {...register("fechaNacimiento")} type="date" className={inputClass} />
             <FieldError message={errors.fechaNacimiento?.message} />
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-medium text-foreground">Dirección *</label>
-            <input {...register("direccion")} className={inputClass} placeholder="Dirección de domicilio" />
+            <label htmlFor={`${uid}-direccion`} className="text-sm font-medium text-foreground">Dirección *</label>
+            <input id={`${uid}-direccion`} {...register("direccion")} className={inputClass} placeholder="Dirección de domicilio" />
             <FieldError message={errors.direccion?.message} />
           </div>
         </div>
@@ -577,8 +578,9 @@ function Step2PersonalData({
           Credenciales de acceso
         </h3>
         <div className="space-y-1">
-          <label className="text-sm font-medium text-foreground">Nombre de usuario *</label>
+          <label htmlFor={`${uid}-nombreDeUsuario`} className="text-sm font-medium text-foreground">Nombre de usuario *</label>
           <input
+            id={`${uid}-nombreDeUsuario`}
             {...register("username")}
             type="text"
             autoComplete="username"
@@ -590,9 +592,10 @@ function Step2PersonalData({
           <FieldError message={errors.username?.message} />
         </div>
         <div className="space-y-1">
-          <label className="text-sm font-medium text-foreground">Contraseña *</label>
+          <label htmlFor={`${uid}-contrasena`} className="text-sm font-medium text-foreground">Contraseña *</label>
           <div className="relative">
             <input
+              id={`${uid}-contrasena`}
               {...register("password")}
               type={showPwd ? "text" : "password"}
               autoComplete="new-password"
@@ -612,9 +615,10 @@ function Step2PersonalData({
           <FieldError message={errors.password?.message} />
         </div>
         <div className="space-y-1">
-          <label className="text-sm font-medium text-foreground">Confirmar contraseña *</label>
+          <label htmlFor={`${uid}-confirmarContrasena`} className="text-sm font-medium text-foreground">Confirmar contraseña *</label>
           <div className="relative">
             <input
+              id={`${uid}-confirmarContrasena`}
               {...register("confirmPassword")}
               type={showConfirm ? "text" : "password"}
               autoComplete="new-password"
@@ -650,6 +654,7 @@ function ContactForm({
   defaultValues?: ContactData
   onSave: (data: ContactData) => void
 }) {
+  const uid = useId()
   const {
     register,
     handleSubmit,
@@ -664,23 +669,23 @@ function ContactForm({
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <label className="text-sm font-medium text-foreground">Nombre completo *</label>
-          <input {...register("nombreCompleto")} className={inputClass} placeholder="Nombre del contacto" />
+          <label htmlFor={`${uid}-nombreCompleto`} className="text-sm font-medium text-foreground">Nombre completo *</label>
+          <input id={`${uid}-nombreCompleto`} {...register("nombreCompleto")} className={inputClass} placeholder="Nombre del contacto" />
           <FieldError message={errors.nombreCompleto?.message} />
         </div>
         <div className="space-y-1">
-          <label className="text-sm font-medium text-foreground">Relación *</label>
-          <input {...register("relacion")} className={inputClass} placeholder="Ej: Padre, Hermano, Amigo" />
+          <label htmlFor={`${uid}-relacion`} className="text-sm font-medium text-foreground">Relación *</label>
+          <input id={`${uid}-relacion`} {...register("relacion")} className={inputClass} placeholder="Ej: Padre, Hermano, Amigo" />
           <FieldError message={errors.relacion?.message} />
         </div>
         <div className="space-y-1">
-          <label className="text-sm font-medium text-foreground">Celular</label>
-          <input {...register("celular")} className={inputClass} placeholder="Número de teléfono" />
+          <label htmlFor={`${uid}-celular`} className="text-sm font-medium text-foreground">Celular</label>
+          <input id={`${uid}-celular`} {...register("celular")} className={inputClass} placeholder="Número de teléfono" />
           <FieldError message={errors.celular?.message} />
         </div>
         <div className="space-y-1">
-          <label className="text-sm font-medium text-foreground">Dirección</label>
-          <input {...register("direccion")} className={inputClass} placeholder="Dirección" />
+          <label htmlFor={`${uid}-direccion`} className="text-sm font-medium text-foreground">Dirección</label>
+          <input id={`${uid}-direccion`} {...register("direccion")} className={inputClass} placeholder="Dirección" />
           <FieldError message={errors.direccion?.message} />
         </div>
       </div>
@@ -790,6 +795,7 @@ function Step4MedicalInfo({
   onBack: () => void
   onNext: (updatedData: WizardData) => void
 }) {
+  const uid = useId()
   const [med, setMed] = useState<MedicalData>(
     wizardData.medical ?? {
       bloodType: "",
@@ -819,8 +825,9 @@ function Step4MedicalInfo({
 
       <div className="space-y-4">
         <div className="space-y-1">
-          <label className="text-sm font-medium text-foreground">Tipo de sangre</label>
+          <label htmlFor={`${uid}-tipoDeSangre`} className="text-sm font-medium text-foreground">Tipo de sangre</label>
           <select
+            id={`${uid}-tipoDeSangre`}
             value={med.bloodType ?? ""}
             onChange={(e) => setMed((m) => ({ ...m, bloodType: e.target.value }))}
             className={selectClass}
@@ -909,6 +916,7 @@ function MedicalToggle({
           value={detail}
           onChange={(e) => onDetail(e.target.value)}
           placeholder={detailLabel}
+          aria-label={`${question} ${detailLabel}`}
           className={cn(inputClass, "mt-2")}
         />
       )}
@@ -1262,6 +1270,7 @@ function LegacyRegistroForm({
 }: {
   token: string
 }) {
+  const uid = useId()
   const navigate = useNavigate()
   const [done, setDone] = useState(false)
   const [showPwd, setShowPwd] = useState(false)
@@ -1339,8 +1348,9 @@ function LegacyRegistroForm({
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1">
-            <label className="text-sm font-medium text-foreground">Nombre de usuario *</label>
+            <label htmlFor={`${uid}-nombreDeUsuario`} className="text-sm font-medium text-foreground">Nombre de usuario *</label>
             <input
+              id={`${uid}-nombreDeUsuario`}
               {...register("username")}
               type="text"
               autoComplete="username"
@@ -1352,9 +1362,10 @@ function LegacyRegistroForm({
             <FieldError message={errors.username?.message} />
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-medium text-foreground">Contraseña *</label>
+            <label htmlFor={`${uid}-contrasena`} className="text-sm font-medium text-foreground">Contraseña *</label>
             <div className="relative">
               <input
+                id={`${uid}-contrasena`}
                 {...register("password")}
                 type={showPwd ? "text" : "password"}
                 autoComplete="new-password"
@@ -1373,9 +1384,10 @@ function LegacyRegistroForm({
             <PasswordChecklist password={passwordValue} />
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-medium text-foreground">Confirmar contraseña *</label>
+            <label htmlFor={`${uid}-confirmarContrasena`} className="text-sm font-medium text-foreground">Confirmar contraseña *</label>
             <div className="relative">
               <input
+                id={`${uid}-confirmarContrasena`}
                 {...register("confirmPassword")}
                 type={showConfirm ? "text" : "password"}
                 autoComplete="new-password"

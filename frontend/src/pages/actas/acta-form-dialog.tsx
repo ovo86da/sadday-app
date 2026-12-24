@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useId, useState, useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -118,12 +118,14 @@ function SalidaSearchPicker({ defaultParams, selectedIds, loadingIds = new Set()
 // ─── Picker de socios ─────────────────────────────────
 
 interface SocioPickerProps {
+  /** id del buscador, para que lo asocie la etiqueta de quien lo use. */
+  inputId?: string
   selectedIds: Set<string>
   onToggle: (socio: SocioSummary) => void
   disabledIds?: Set<string>
 }
 
-function SocioSearchPicker({ selectedIds, onToggle, disabledIds = new Set() }: SocioPickerProps) {
+function SocioSearchPicker({ inputId, selectedIds, onToggle, disabledIds = new Set() }: SocioPickerProps) {
   const [q, setQ] = useState("")
 
   const { data: socios, isLoading } = useQuery({
@@ -142,6 +144,7 @@ function SocioSearchPicker({ selectedIds, onToggle, disabledIds = new Set() }: S
       <div className="relative">
         <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
+          id={inputId}
           className="pl-8 h-8 text-sm"
           placeholder="Buscar socio..."
           value={q}
@@ -214,6 +217,7 @@ interface Props {
 }
 
 export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOCIOS" }: Props) {
+  const uid = useId()
   const { data: actaData } = useActaDetail(mode === "edit" ? actaId : undefined)
   // En edit, el tipo real viene del acta cargada; en create, del tab activo
   const tipoActual: TipoActa = mode === "edit" && actaData ? actaData.tipoActa : defaultTipo
@@ -439,27 +443,27 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
           {tipoActual === "SOCIOS" ? (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Fecha *</Label>
-                <Input type="date" value={form.fecha} onChange={(e) => update("fecha", e.target.value)} required />
+                <Label htmlFor={`${uid}-fecha`}>Fecha *</Label>
+                <Input id={`${uid}-fecha`} type="date" value={form.fecha} onChange={(e) => update("fecha", e.target.value)} required />
               </div>
               <div className="space-y-2">
-                <Label>Hora *</Label>
-                <Input type="time" value={form.hora} onChange={(e) => update("hora", e.target.value)} required />
+                <Label htmlFor={`${uid}-hora`}>Hora *</Label>
+                <Input id={`${uid}-hora`} type="time" value={form.hora} onChange={(e) => update("hora", e.target.value)} required />
               </div>
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-2">
-                <Label>Fecha *</Label>
-                <Input type="date" value={form.fecha} onChange={(e) => update("fecha", e.target.value)} required />
+                <Label htmlFor={`${uid}-fecha2`}>Fecha *</Label>
+                <Input id={`${uid}-fecha2`} type="date" value={form.fecha} onChange={(e) => update("fecha", e.target.value)} required />
               </div>
               <div className="space-y-2">
-                <Label>Hora inicio *</Label>
-                <Input type="time" value={form.hora} onChange={(e) => update("hora", e.target.value)} required />
+                <Label htmlFor={`${uid}-horaInicio`}>Hora inicio *</Label>
+                <Input id={`${uid}-horaInicio`} type="time" value={form.hora} onChange={(e) => update("hora", e.target.value)} required />
               </div>
               <div className="space-y-2">
-                <Label>Hora fin</Label>
-                <Input type="time" value={form.horaFin} onChange={(e) => update("horaFin", e.target.value)} />
+                <Label htmlFor={`${uid}-horaFin`}>Hora fin</Label>
+                <Input id={`${uid}-horaFin`} type="time" value={form.horaFin} onChange={(e) => update("horaFin", e.target.value)} />
               </div>
             </div>
           )}
@@ -467,9 +471,9 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
           {/* ── Lugar (solo socios) ── */}
           {tipoActual === "SOCIOS" && (
             <div className="space-y-2">
-              <Label>Lugar</Label>
+              <Label htmlFor={`${uid}-lugar`}>Lugar</Label>
               <Select value={form.lugar || "Presencial"} onValueChange={(v) => update("lugar", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-lugar`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Presencial">Presencial</SelectItem>
                   <SelectItem value="Virtual">Virtual</SelectItem>
@@ -480,7 +484,7 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
 
           {/* ── Asistentes ── */}
           <div className="space-y-2">
-            <Label>Asistentes</Label>
+            <Label htmlFor={`${uid}-asistentes`}>Asistentes</Label>
             <div className="rounded-md border border-border bg-muted/30 p-3 space-y-2">
               {mode === "create" && selectedAsistentes.size > 0 && (
                 <div className="flex flex-wrap gap-1.5">
@@ -516,6 +520,7 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
                 </div>
               )}
               <SocioSearchPicker
+                inputId={`${uid}-asistentes`}
                 selectedIds={
                   mode === "create"
                     ? new Set(selectedAsistentes.keys())
@@ -532,8 +537,9 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
             <>
               {/* Actividades realizadas + salidas */}
               <div className="space-y-2">
-                <Label>Actividades realizadas</Label>
+                <Label htmlFor={`${uid}-actividadesRealizadas`}>Actividades realizadas</Label>
                 <textarea
+                  id={`${uid}-actividadesRealizadas`}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   rows={3}
                   placeholder="Descripción de lo realizado en la reunión..."
@@ -569,8 +575,9 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
 
               {/* Actividades por realizar + próximas salidas */}
               <div className="space-y-2">
-                <Label>Actividades por realizar</Label>
+                <Label htmlFor={`${uid}-actividadesPorRealizar`}>Actividades por realizar</Label>
                 <textarea
+                  id={`${uid}-actividadesPorRealizar`}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   rows={2}
                   placeholder="Descripción libre (o usa el selector)..."
@@ -604,8 +611,9 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
               </div>
 
               <div className="space-y-2">
-                <Label>Varios</Label>
+                <Label htmlFor={`${uid}-varios`}>Varios</Label>
                 <textarea
+                  id={`${uid}-varios`}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   rows={2}
                   value={form.varios}
@@ -613,8 +621,9 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
                 />
               </div>
               <div className="space-y-2">
-                <Label>Observaciones</Label>
+                <Label htmlFor={`${uid}-observaciones`}>Observaciones</Label>
                 <textarea
+                  id={`${uid}-observaciones`}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   rows={2}
                   value={form.observaciones}
@@ -626,9 +635,10 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
             <>
               {/* DIRECTIVA: Orden del día + Desarrollo */}
               <div className="space-y-2">
-                <Label>Orden del día</Label>
+                <Label htmlFor={`${uid}-ordenDelDia`}>Orden del día</Label>
                 <p className="text-xs text-muted-foreground">Lista numerada de temas a tratar</p>
                 <textarea
+                  id={`${uid}-ordenDelDia`}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
                   rows={5}
                   placeholder={"1. Informe de actividades\n2. Planificación de salidas\n3. Asuntos varios"}
@@ -637,9 +647,10 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
                 />
               </div>
               <div className="space-y-2">
-                <Label>Desarrollo de la reunión y compromisos</Label>
+                <Label htmlFor={`${uid}-desarrolloDeLaReunionYCompromisos`}>Desarrollo de la reunión y compromisos</Label>
                 <p className="text-xs text-muted-foreground">Narración completa de cada punto tratado</p>
                 <textarea
+                  id={`${uid}-desarrolloDeLaReunionYCompromisos`}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
                   rows={10}
                   placeholder={"1. **Informe de actividades:**\n   - punto 1\n   - punto 2\n\n2. **Planificación de salidas:**\n   - punto 1"}

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -76,6 +76,7 @@ export function ExportSociosDialog({
   initialEstadoId = "",
   initialQ = "",
 }: ExportSociosDialogProps) {
+  const uid = useId()
   const { data: lookups } = useLookups()
 
   const [exportType, setExportType]   = useState<ExportType>("csv")
@@ -273,9 +274,9 @@ export function ExportSociosDialog({
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-xs">Tipo de socio</Label>
+                  <Label htmlFor={`${uid}-tipoDeSocio`} className="text-xs">Tipo de socio</Label>
                   <Select value={tipoId} onValueChange={(v) => setTipoId(v === "all" ? "" : v)}>
-                    <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Todos" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-tipoDeSocio`} className="h-8 text-xs"><SelectValue placeholder="Todos" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Todos</SelectItem>
                       {lookups?.tiposSocio.map((t) => (
@@ -285,9 +286,9 @@ export function ExportSociosDialog({
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Estado habilitación</Label>
+                  <Label htmlFor={`${uid}-estadoHabilitacion`} className="text-xs">Estado habilitación</Label>
                   <Select value={estadoId} onValueChange={(v) => setEstadoId(v === "all" ? "" : v)}>
-                    <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Todos" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-estadoHabilitacion`} className="h-8 text-xs"><SelectValue placeholder="Todos" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Todos</SelectItem>
                       {lookups?.estadosHabilitacion.map((e) => (

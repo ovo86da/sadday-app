@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -55,6 +55,7 @@ const EMPTY_FORM = {
 }
 
 export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, onCreated }: Props) {
+  const uid = useId()
   const { data: rutaDetail } = useRutaDetail(mode === "edit" ? ruta?.id : undefined)
   const createMutation = useCreateRuta()
   const updateMutation = useUpdateRuta(ruta?.id ?? 0)
@@ -435,17 +436,17 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
             <div className="grid gap-4 sm:grid-cols-2">
 
               <div className="space-y-2">
-                <Label>Nombre *</Label>
-                <Input value={form.nombre} onChange={(e) => update("nombre", e.target.value)} required />
+                <Label htmlFor={`${uid}-nombre`}>Nombre *</Label>
+                <Input id={`${uid}-nombre`} value={form.nombre} onChange={(e) => update("nombre", e.target.value)} required />
               </div>
 
               {/* Combobox montaña — oculto en INTEGRAL */}
               {tipo !== "INTEGRAL" && (
                 <div className="space-y-2">
-                  <Label>Montaña {tipo === "ALPINISMO" ? "*" : "(opcional)"}</Label>
+                  <Label htmlFor={`${uid}-montana`}>Montaña {tipo === "ALPINISMO" ? "*" : "(opcional)"}</Label>
                   <Popover open={mountainOpen} onOpenChange={setMountainOpen}>
                     <PopoverTrigger asChild>
-                      <Button type="button" variant="outline" role="combobox"
+                      <Button id={`${uid}-montana`} type="button" variant="outline" role="combobox"
                         aria-expanded={mountainOpen} className="w-full justify-between font-normal">
                         {selectedMountain
                           ? <span>{selectedMountain.nombre} <span className="text-muted-foreground text-xs">({selectedMountain.altitud.toLocaleString()} m)</span></span>
@@ -479,15 +480,15 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
               {/* Lugar referencia */}
               {(tipo === "INTEGRAL" || tipo === "TREKKING" || tipo === "CICLISMO" || !form.mountainId) && (
                 <div className={cn("space-y-2", tipo !== "INTEGRAL" && "sm:col-span-2")}>
-                  <Label>
+                  <Label htmlFor={`${uid}-lugarReferencia`}>
                     {tipo === "INTEGRAL" ? "Macizo / Zona *" : `Lugar / Zona de referencia ${!form.mountainId ? "*" : ""}`}
                   </Label>
-                  <Input value={form.lugarReferencia} onChange={(e) => update("lugarReferencia", e.target.value)}
+                  <Input id={`${uid}-lugarReferencia`} value={form.lugarReferencia} onChange={(e) => update("lugarReferencia", e.target.value)}
                     placeholder={tipo === "INTEGRAL" ? "Ej: Ilinizas, Nudo del Toisán..." : "Ej: Quilotoa Loop, Ruta Pasochoa-Antisana..."} />
                 </div>
               )}
 
-              <div className="space-y-2"><Label>Sector / Zona</Label><Input value={form.sectorZona} onChange={(e) => update("sectorZona", e.target.value)} /></div>
+              <div className="space-y-2"><Label htmlFor={`${uid}-sectorZona`}>Sector / Zona</Label><Input id={`${uid}-sectorZona`} value={form.sectorZona} onChange={(e) => update("sectorZona", e.target.value)} /></div>
               <div className="space-y-2"><Label htmlFor="longitudKm">Longitud (km)</Label><Input id="longitudKm" type="number" step="0.01" value={form.longitudKm} onChange={(e) => update("longitudKm", e.target.value)} /></div>
               <div className="space-y-2">
                 <Label htmlFor="desnivelPositivoM">Desnivel + (m)</Label>
@@ -509,9 +510,9 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
               )}
 
               <div className="space-y-2">
-                <Label>Nivel mínimo requerido</Label>
+                <Label htmlFor={`${uid}-nivelMinimoRequerido`}>Nivel mínimo requerido</Label>
                 <Select value={form.nivelMinimoSocioId || "__none__"} onValueChange={(v) => update("nivelMinimoSocioId", v === "__none__" ? "" : v)}>
-                  <SelectTrigger><SelectValue placeholder="Sin restricción" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-nivelMinimoRequerido`}><SelectValue placeholder="Sin restricción" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__none__">Sin restricción</SelectItem>
                     {lookups?.clasificacionesSocio.map((c) => (
@@ -522,8 +523,8 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
               </div>
 
               <div className="sm:col-span-2 space-y-2">
-                <Label>Peligros / Notas</Label>
-                <Input value={form.peligrosNotas} onChange={(e) => update("peligrosNotas", e.target.value)} />
+                <Label htmlFor={`${uid}-peligrosNotas`}>Peligros / Notas</Label>
+                <Input id={`${uid}-peligrosNotas`} value={form.peligrosNotas} onChange={(e) => update("peligrosNotas", e.target.value)} />
               </div>
             </div>
           </fieldset>
@@ -534,58 +535,58 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
               <legend className="text-sm font-semibold text-foreground">Dificultad técnica (Alpinismo)</legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Escala Alpina IFAS *</Label>
+                  <Label htmlFor={`${uid}-escalaAlpinaIfas`}>Escala Alpina IFAS *</Label>
                   <Select value={form.escalaAlpinaIfasId} onValueChange={(v) => update("escalaAlpinaIfasId", v)} required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-escalaAlpinaIfas`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                     <SelectContent>{lookups?.escalasAlpina.map((e) => <SelectItem key={e.id} value={e.id}>{e.grado} — {e.nombre}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Dificultad Roca *</Label>
+                  <Label htmlFor={`${uid}-dificultadRoca`}>Dificultad Roca *</Label>
                   <Select value={form.dificultadRocaId} onValueChange={(v) => update("dificultadRocaId", v)} required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-dificultadRoca`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                     <SelectContent>{lookups?.dificultadesRoca.map((r) => <SelectItem key={r.id} value={r.id}>{r.uiaa} ({r.francesa})</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Dificultad Hielo *</Label>
+                  <Label htmlFor={`${uid}-dificultadHielo`}>Dificultad Hielo *</Label>
                   <Select value={form.dificultadHieloId} onValueChange={(v) => update("dificultadHieloId", v)} required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-dificultadHielo`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                     <SelectContent>{lookups?.dificultadesHielo.map((h) => <SelectItem key={h.id} value={h.id}>{h.grado}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Compromiso *</Label>
+                  <Label htmlFor={`${uid}-compromiso`}>Compromiso *</Label>
                   <Select value={form.compromisoId} onValueChange={(v) => update("compromisoId", v)} required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-compromiso`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                     <SelectContent>{lookups?.compromisos.map((c) => <SelectItem key={c.id} value={c.id}>{c.tipo}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Yosemite *</Label>
+                  <Label htmlFor={`${uid}-yosemite`}>Yosemite *</Label>
                   <Select value={form.yosemiteId} onValueChange={(v) => update("yosemiteId", v)} required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-yosemite`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                     <SelectContent>{lookups?.yosemiteClases.map((y) => <SelectItem key={y.id} value={y.id}>{y.tipo}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Sadday Nivel Técnico *</Label>
+                  <Label htmlFor={`${uid}-saddayNivelTecnico`}>Sadday Nivel Técnico *</Label>
                   <Select value={form.saddayNivelTecnicoId} onValueChange={(v) => update("saddayNivelTecnicoId", v)} required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-saddayNivelTecnico`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                     <SelectContent>{lookups?.saddayRiesgos.map((s) => <SelectItem key={s.id} value={s.id}>{s.escala}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Sadday Nivel Físico *</Label>
+                  <Label htmlFor={`${uid}-saddayNivelFisico`}>Sadday Nivel Físico *</Label>
                   <Select value={form.saddayNivelFisicoId} onValueChange={(v) => update("saddayNivelFisicoId", v)} required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-saddayNivelFisico`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                     <SelectContent>{lookups?.saddayRiesgos.map((s) => <SelectItem key={s.id} value={s.id}>{s.escala}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Equipo recomendado</Label>
+                  <Label htmlFor={`${uid}-equipoRecomendado`}>Equipo recomendado</Label>
                   <Select value={form.equipoMontanaId || "__none__"} onValueChange={(v) => update("equipoMontanaId", v === "__none__" ? "" : v)}>
-                    <SelectTrigger><SelectValue placeholder="Sin especificar" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-equipoRecomendado`}><SelectValue placeholder="Sin especificar" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">Sin especificar</SelectItem>
                       {lookups?.equipos.map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.nombre}</SelectItem>)}
@@ -602,22 +603,22 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
               <legend className="text-sm font-semibold text-foreground">Dificultad técnica (Escalada)</legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Grado de roca *</Label>
+                  <Label htmlFor={`${uid}-gradoDeRoca`}>Grado de roca *</Label>
                   <Select value={form.dificultadRocaId} onValueChange={(v) => update("dificultadRocaId", v)} required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-gradoDeRoca`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                     <SelectContent>{lookups?.dificultadesRoca.map((r) => <SelectItem key={r.id} value={r.id}>{r.uiaa} ({r.francesa})</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Tipo de escalada *</Label>
+                  <Label htmlFor={`${uid}-tipoDeEscalada`}>Tipo de escalada *</Label>
                   <Select value={form.tipoEscalada} onValueChange={(v) => update("tipoEscalada", v)} required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-tipoDeEscalada`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                     <SelectContent>{TIPOS_ESCALADA.map((t) => <SelectItem key={t} value={t}>{t.charAt(0) + t.slice(1).toLowerCase()}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2"><Label>N° de cintas</Label><Input type="number" min={0} value={form.numCintas} onChange={(e) => update("numCintas", e.target.value)} /></div>
-                <div className="space-y-2"><Label>Altura de la vía (m)</Label><Input type="number" min={1} value={form.alturaViaM} onChange={(e) => update("alturaViaM", e.target.value)} /></div>
-                <div className="space-y-2 sm:col-span-2"><Label>Tipo de roca</Label><Input value={form.tipoRoca} onChange={(e) => update("tipoRoca", e.target.value)} placeholder="Basalto, granito, caliza..." /></div>
+                <div className="space-y-2"><Label htmlFor={`${uid}-numCintas`}>N° de cintas</Label><Input id={`${uid}-numCintas`} type="number" min={0} value={form.numCintas} onChange={(e) => update("numCintas", e.target.value)} /></div>
+                <div className="space-y-2"><Label htmlFor={`${uid}-alturaDeLaVia`}>Altura de la vía (m)</Label><Input id={`${uid}-alturaDeLaVia`} type="number" min={1} value={form.alturaViaM} onChange={(e) => update("alturaViaM", e.target.value)} /></div>
+                <div className="space-y-2 sm:col-span-2"><Label htmlFor={`${uid}-tipoDeRoca`}>Tipo de roca</Label><Input id={`${uid}-tipoDeRoca`} value={form.tipoRoca} onChange={(e) => update("tipoRoca", e.target.value)} placeholder="Basalto, granito, caliza..." /></div>
               </div>
             </fieldset>
           )}
@@ -628,24 +629,24 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
               <legend className="text-sm font-semibold text-foreground">Características del trekking</legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Dificultad *</Label>
+                  <Label htmlFor={`${uid}-dificultad`}>Dificultad *</Label>
                   <Select value={form.dificultadSenderismoId} onValueChange={(v) => update("dificultadSenderismoId", v)} required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-dificultad`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                     <SelectContent>{lookups?.dificultadesSenderismo?.map((d) => <SelectItem key={d.id} value={d.id}>{d.nombre}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2"><Label>Tipo de terreno</Label><Input value={form.tipoTerreno} onChange={(e) => update("tipoTerreno", e.target.value)} placeholder="Sendero, páramo, bosque..." /></div>
+                <div className="space-y-2"><Label htmlFor={`${uid}-tipoDeTerreno`}>Tipo de terreno</Label><Input id={`${uid}-tipoDeTerreno`} value={form.tipoTerreno} onChange={(e) => update("tipoTerreno", e.target.value)} placeholder="Sendero, páramo, bosque..." /></div>
                 <div className="space-y-2">
-                  <Label>¿Ruta circular?</Label>
+                  <Label htmlFor={`${uid}-rutaCircular`}>¿Ruta circular?</Label>
                   <Select value={form.esCircular} onValueChange={(v) => update("esCircular", v)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-rutaCircular`}><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="false">No (ida y vuelta)</SelectItem><SelectItem value="true">Sí (circular)</SelectItem></SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>¿Fuentes de agua?</Label>
+                  <Label htmlFor={`${uid}-fuentesDeAgua`}>¿Fuentes de agua?</Label>
                   <Select value={form.fuentesAgua} onValueChange={(v) => update("fuentesAgua", v)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-fuentesDeAgua`}><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="false">No</SelectItem><SelectItem value="true">Sí</SelectItem></SelectContent>
                   </Select>
                 </div>
@@ -659,24 +660,24 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
               <legend className="text-sm font-semibold text-foreground">Características del ciclismo</legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Tipo de bicicleta *</Label>
+                  <Label htmlFor={`${uid}-tipoDeBicicleta`}>Tipo de bicicleta *</Label>
                   <Select value={form.tipoBicicleta} onValueChange={(v) => update("tipoBicicleta", v)} required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-tipoDeBicicleta`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                     <SelectContent>{TIPOS_BICICLETA.map((t) => <SelectItem key={t} value={t}>{TIPO_BICICLETA_LABELS[t]}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Dificultad técnica (Singletrail)</Label>
+                  <Label htmlFor={`${uid}-dificultadTecnica`}>Dificultad técnica (Singletrail)</Label>
                   <Select value={form.dificultadTecnicaCiclismo || "__none__"} onValueChange={(v) => update("dificultadTecnicaCiclismo", v === "__none__" ? "" : v)}>
-                    <SelectTrigger><SelectValue placeholder="Sin clasificar" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-dificultadTecnica`}><SelectValue placeholder="Sin clasificar" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">Sin clasificar</SelectItem>
                       {DIFICULTADES_CICLISMO.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2"><Label>Superficie predominante</Label><Input value={form.superficiePredominante} onChange={(e) => update("superficiePredominante", e.target.value)} placeholder="Lastrado, singletrack, empedrado..." /></div>
-                <div className="space-y-2"><Label>Ciclabilidad (%)</Label><Input type="number" min={0} max={100} step={5} value={form.ciclabilidadPct} onChange={(e) => update("ciclabilidadPct", e.target.value)} placeholder="0–100" /></div>
+                <div className="space-y-2"><Label htmlFor={`${uid}-superficiePredominante`}>Superficie predominante</Label><Input id={`${uid}-superficiePredominante`} value={form.superficiePredominante} onChange={(e) => update("superficiePredominante", e.target.value)} placeholder="Lastrado, singletrack, empedrado..." /></div>
+                <div className="space-y-2"><Label htmlFor={`${uid}-ciclabilidad`}>Ciclabilidad (%)</Label><Input id={`${uid}-ciclabilidad`} type="number" min={0} max={100} step={5} value={form.ciclabilidadPct} onChange={(e) => update("ciclabilidadPct", e.target.value)} placeholder="0–100" /></div>
               </div>
             </fieldset>
           )}
@@ -767,10 +768,10 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
               {/* Tipo del tramo más difícil + campos de dificultad */}
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Tipo del tramo más difícil</Label>
+                  <Label htmlFor={`${uid}-tipoDelTramoMasDificil`}>Tipo del tramo más difícil</Label>
                   <Select value={form.dificultadMaxTipo || "__none__"}
                     onValueChange={(v) => update("dificultadMaxTipo", v === "__none__" ? "" : v)}>
-                    <SelectTrigger><SelectValue placeholder="Sin especificar" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-tipoDelTramoMasDificil`}><SelectValue placeholder="Sin especificar" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">Sin especificar</SelectItem>
                       <SelectItem value="ALPINISMO">Alpinismo</SelectItem>
@@ -785,58 +786,58 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
                 {form.dificultadMaxTipo === "ALPINISMO" && (
                   <div className="grid gap-4 sm:grid-cols-2 rounded-lg border border-border p-4">
                     <div className="space-y-2">
-                      <Label>Escala Alpina IFAS *</Label>
+                      <Label htmlFor={`${uid}-escalaAlpinaIfas2`}>Escala Alpina IFAS *</Label>
                       <Select value={form.escalaAlpinaIfasId} onValueChange={(v) => update("escalaAlpinaIfasId", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-escalaAlpinaIfas2`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                         <SelectContent>{lookups?.escalasAlpina.map((e) => <SelectItem key={e.id} value={e.id}>{e.grado} — {e.nombre}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Dificultad Roca *</Label>
+                      <Label htmlFor={`${uid}-dificultadRoca2`}>Dificultad Roca *</Label>
                       <Select value={form.dificultadRocaId} onValueChange={(v) => update("dificultadRocaId", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-dificultadRoca2`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                         <SelectContent>{lookups?.dificultadesRoca.map((r) => <SelectItem key={r.id} value={r.id}>{r.uiaa} ({r.francesa})</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Dificultad Hielo *</Label>
+                      <Label htmlFor={`${uid}-dificultadHielo2`}>Dificultad Hielo *</Label>
                       <Select value={form.dificultadHieloId} onValueChange={(v) => update("dificultadHieloId", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-dificultadHielo2`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                         <SelectContent>{lookups?.dificultadesHielo.map((h) => <SelectItem key={h.id} value={h.id}>{h.grado}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Compromiso *</Label>
+                      <Label htmlFor={`${uid}-compromiso2`}>Compromiso *</Label>
                       <Select value={form.compromisoId} onValueChange={(v) => update("compromisoId", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-compromiso2`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                         <SelectContent>{lookups?.compromisos.map((c) => <SelectItem key={c.id} value={c.id}>{c.tipo}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Yosemite *</Label>
+                      <Label htmlFor={`${uid}-yosemite2`}>Yosemite *</Label>
                       <Select value={form.yosemiteId} onValueChange={(v) => update("yosemiteId", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-yosemite2`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                         <SelectContent>{lookups?.yosemiteClases.map((y) => <SelectItem key={y.id} value={y.id}>{y.tipo}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Sadday Nivel Técnico *</Label>
+                      <Label htmlFor={`${uid}-saddayNivelTecnico2`}>Sadday Nivel Técnico *</Label>
                       <Select value={form.saddayNivelTecnicoId} onValueChange={(v) => update("saddayNivelTecnicoId", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-saddayNivelTecnico2`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                         <SelectContent>{lookups?.saddayRiesgos.map((s) => <SelectItem key={s.id} value={s.id}>{s.escala}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Sadday Nivel Físico *</Label>
+                      <Label htmlFor={`${uid}-saddayNivelFisico2`}>Sadday Nivel Físico *</Label>
                       <Select value={form.saddayNivelFisicoId} onValueChange={(v) => update("saddayNivelFisicoId", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-saddayNivelFisico2`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                         <SelectContent>{lookups?.saddayRiesgos.map((s) => <SelectItem key={s.id} value={s.id}>{s.escala}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Equipo recomendado</Label>
+                      <Label htmlFor={`${uid}-equipoRecomendado2`}>Equipo recomendado</Label>
                       <Select value={form.equipoMontanaId || "__none__"} onValueChange={(v) => update("equipoMontanaId", v === "__none__" ? "" : v)}>
-                        <SelectTrigger><SelectValue placeholder="Sin especificar" /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-equipoRecomendado2`}><SelectValue placeholder="Sin especificar" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="__none__">Sin especificar</SelectItem>
                           {lookups?.equipos.map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.nombre}</SelectItem>)}
@@ -850,22 +851,22 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
                 {form.dificultadMaxTipo === "ESCALADA" && (
                   <div className="grid gap-4 sm:grid-cols-2 rounded-lg border border-border p-4">
                     <div className="space-y-2">
-                      <Label>Grado de roca *</Label>
+                      <Label htmlFor={`${uid}-gradoDeRoca2`}>Grado de roca *</Label>
                       <Select value={form.dificultadRocaId} onValueChange={(v) => update("dificultadRocaId", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-gradoDeRoca2`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                         <SelectContent>{lookups?.dificultadesRoca.map((r) => <SelectItem key={r.id} value={r.id}>{r.uiaa} ({r.francesa})</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Tipo de escalada *</Label>
+                      <Label htmlFor={`${uid}-tipoDeEscalada2`}>Tipo de escalada *</Label>
                       <Select value={form.tipoEscalada} onValueChange={(v) => update("tipoEscalada", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-tipoDeEscalada2`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                         <SelectContent>{TIPOS_ESCALADA.map((t) => <SelectItem key={t} value={t}>{t.charAt(0) + t.slice(1).toLowerCase()}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-2"><Label>N° de cintas</Label><Input type="number" min={0} value={form.numCintas} onChange={(e) => update("numCintas", e.target.value)} /></div>
-                    <div className="space-y-2"><Label>Altura de la vía (m)</Label><Input type="number" min={1} value={form.alturaViaM} onChange={(e) => update("alturaViaM", e.target.value)} /></div>
-                    <div className="space-y-2 sm:col-span-2"><Label>Tipo de roca</Label><Input value={form.tipoRoca} onChange={(e) => update("tipoRoca", e.target.value)} placeholder="Basalto, granito, caliza..." /></div>
+                    <div className="space-y-2"><Label htmlFor={`${uid}-numCintas2`}>N° de cintas</Label><Input id={`${uid}-numCintas2`} type="number" min={0} value={form.numCintas} onChange={(e) => update("numCintas", e.target.value)} /></div>
+                    <div className="space-y-2"><Label htmlFor={`${uid}-alturaDeLaVia2`}>Altura de la vía (m)</Label><Input id={`${uid}-alturaDeLaVia2`} type="number" min={1} value={form.alturaViaM} onChange={(e) => update("alturaViaM", e.target.value)} /></div>
+                    <div className="space-y-2 sm:col-span-2"><Label htmlFor={`${uid}-tipoDeRoca2`}>Tipo de roca</Label><Input id={`${uid}-tipoDeRoca2`} value={form.tipoRoca} onChange={(e) => update("tipoRoca", e.target.value)} placeholder="Basalto, granito, caliza..." /></div>
                   </div>
                 )}
 
@@ -873,13 +874,13 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
                 {form.dificultadMaxTipo === "TREKKING" && (
                   <div className="grid gap-4 sm:grid-cols-2 rounded-lg border border-border p-4">
                     <div className="space-y-2">
-                      <Label>Dificultad *</Label>
+                      <Label htmlFor={`${uid}-dificultad2`}>Dificultad *</Label>
                       <Select value={form.dificultadSenderismoId} onValueChange={(v) => update("dificultadSenderismoId", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-dificultad2`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                         <SelectContent>{lookups?.dificultadesSenderismo?.map((d) => <SelectItem key={d.id} value={d.id}>{d.nombre}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-2"><Label>Tipo de terreno</Label><Input value={form.tipoTerreno} onChange={(e) => update("tipoTerreno", e.target.value)} placeholder="Sendero, páramo, bosque..." /></div>
+                    <div className="space-y-2"><Label htmlFor={`${uid}-tipoDeTerreno2`}>Tipo de terreno</Label><Input id={`${uid}-tipoDeTerreno2`} value={form.tipoTerreno} onChange={(e) => update("tipoTerreno", e.target.value)} placeholder="Sendero, páramo, bosque..." /></div>
                   </div>
                 )}
 
@@ -887,16 +888,16 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
                 {form.dificultadMaxTipo === "CICLISMO" && (
                   <div className="grid gap-4 sm:grid-cols-2 rounded-lg border border-border p-4">
                     <div className="space-y-2">
-                      <Label>Tipo de bicicleta *</Label>
+                      <Label htmlFor={`${uid}-tipoDeBicicleta2`}>Tipo de bicicleta *</Label>
                       <Select value={form.tipoBicicleta} onValueChange={(v) => update("tipoBicicleta", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-tipoDeBicicleta2`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                         <SelectContent>{TIPOS_BICICLETA.map((t) => <SelectItem key={t} value={t}>{TIPO_BICICLETA_LABELS[t]}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Dificultad técnica</Label>
+                      <Label htmlFor={`${uid}-dificultadTecnica2`}>Dificultad técnica</Label>
                       <Select value={form.dificultadTecnicaCiclismo || "__none__"} onValueChange={(v) => update("dificultadTecnicaCiclismo", v === "__none__" ? "" : v)}>
-                        <SelectTrigger><SelectValue placeholder="Sin clasificar" /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-dificultadTecnica2`}><SelectValue placeholder="Sin clasificar" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="__none__">Sin clasificar</SelectItem>
                           {DIFICULTADES_CICLISMO.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
@@ -909,8 +910,9 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
 
               {/* Descripción del itinerario */}
               <div className="space-y-2">
-                <Label>Descripción del itinerario</Label>
+                <Label htmlFor={`${uid}-descripcionDelItinerario`}>Descripción del itinerario</Label>
                 <textarea
+                  id={`${uid}-descripcionDelItinerario`}
                   value={form.descripcionItinerario}
                   onChange={(e) => update("descripcionItinerario", e.target.value)}
                   rows={3}
@@ -926,23 +928,24 @@ export function RutaFormDialog({ open, onClose, mode, ruta, initialMountainId, o
             <legend className="text-sm font-semibold text-foreground">Información adicional</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>¿Requiere permisos?</Label>
+                <Label htmlFor={`${uid}-requierePermisos`}>¿Requiere permisos?</Label>
                 <Select value={form.requierePermisos} onValueChange={(v) => update("requierePermisos", v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-requierePermisos`}><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="false">No</SelectItem><SelectItem value="true">Sí</SelectItem></SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2"><Label>URL Documentación</Label><Input value={form.documentacionUrl} onChange={(e) => update("documentacionUrl", e.target.value)} /></div>
+              <div className="space-y-2"><Label htmlFor={`${uid}-urlDocumentacion`}>URL Documentación</Label><Input id={`${uid}-urlDocumentacion`} value={form.documentacionUrl} onChange={(e) => update("documentacionUrl", e.target.value)} /></div>
               <div className="sm:col-span-2 space-y-2">
-                <Label>URL Track GPS</Label>
-                <Input value={form.trackUrl} onChange={(e) => update("trackUrl", e.target.value)} placeholder="Wikiloc, Komoot, AllTrails, Strava..." />
+                <Label htmlFor={`${uid}-urlTrackGps`}>URL Track GPS</Label>
+                <Input id={`${uid}-urlTrackGps`} value={form.trackUrl} onChange={(e) => update("trackUrl", e.target.value)} placeholder="Wikiloc, Komoot, AllTrails, Strava..." />
               </div>
               {/* Los campos de arriba son enlaces; esto son ficheros. Se
                   eligen aqui y se suben en cuanto la ruta tiene id. */}
               <div className="sm:col-span-2 space-y-2 pt-2 border-t border-border">
-                <Label>Archivos (track GPX, mapa, plantilla de permiso)</Label>
+                <Label htmlFor={`${uid}-tipoArchivo`}>Archivos (track GPX, mapa, plantilla de permiso)</Label>
                 <div className="flex items-center gap-2">
                   <select
+                    id={`${uid}-tipoArchivo`}
                     value={tipoArchivo}
                     onChange={(e) => setTipoArchivo(e.target.value as TipoDocumentoRuta)}
                     className="h-9 flex-1 rounded-md border border-border bg-background px-2 text-sm text-foreground"

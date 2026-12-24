@@ -26,6 +26,7 @@
 import { test, expect, type Locator, type Page } from "@playwright/test"
 import { entrarComoAdmin } from "./login"
 import { apiComoAdmin, SELLO, ultimoCorreoPara, type Api } from "./api"
+import { comprobarCampos, comprobarDesplegables } from "./etiquetas"
 
 // Datos del socio de test. Unicos por ejecucion: cedula, correo y usuario son
 // unicos en la base, y con valores fijos la segunda pasada chocaba con lo que
@@ -87,47 +88,6 @@ test.afterAll(async () => {
   }
   await api.raw.dispose()
 })
-
-/**
- * Comprueba que cada etiqueta lleva a un unico campo propio dentro de
- * `contenedor`, y que pulsarla lo enfoca.
- */
-async function comprobarCampos(contenedor: Locator, etiquetas: string[]) {
-  for (const etiqueta of etiquetas) {
-    await test.step(`campo "${etiqueta}"`, async () => {
-      const input = contenedor.getByLabel(etiqueta, { exact: true })
-      await expect(input).toHaveCount(1)
-      await expect(input).toBeVisible()
-      // El dialogo enfoca solo su primer campo al abrirse: sin quitar antes el
-      // foco, pulsar esa etiqueta no probaria nada.
-      await input.blur()
-      await expect(input).not.toBeFocused()
-      await contenedor.getByText(etiqueta, { exact: true }).click()
-      await expect(input).toBeFocused()
-    })
-  }
-  await comprobarDistintos(contenedor, etiquetas)
-}
-
-/** Igual para los desplegables, sin pulsar la etiqueta: eso los abriria. */
-async function comprobarDesplegables(contenedor: Locator, etiquetas: string[]) {
-  for (const etiqueta of etiquetas) {
-    await test.step(`desplegable "${etiqueta}"`, async () => {
-      const desplegable = contenedor.getByLabel(etiqueta, { exact: true })
-      await expect(desplegable).toHaveCount(1)
-      await expect(desplegable).toBeVisible()
-      await expect(desplegable).toHaveRole("combobox")
-    })
-  }
-  await comprobarDistintos(contenedor, etiquetas)
-}
-
-/** Dos etiquetas con el mismo `htmlFor` resolverian las dos al mismo campo. */
-async function comprobarDistintos(contenedor: Locator, etiquetas: string[]) {
-  const ids = await Promise.all(
-    etiquetas.map((e) => contenedor.getByLabel(e, { exact: true }).getAttribute("id")))
-  expect(new Set(ids).size, `ids de los campos: ${ids.join(", ")}`).toBe(etiquetas.length)
-}
 
 /** Busca por apellido y devuelve la fila del socio de test. */
 async function filaDelSocio(): Promise<Locator> {

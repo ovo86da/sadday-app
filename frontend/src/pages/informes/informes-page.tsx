@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useInforme, useCreateInforme, useUpdateInforme, useValidarInforme, useGenerarPdfInforme } from "@/hooks/use-informes"
 import { useAuthStore } from "@/stores/auth-store"
 import { useSalidasList } from "@/hooks/use-salidas"
@@ -485,6 +485,7 @@ function ValidarButton({ salidaId, onDone }: { salidaId: string; onDone: () => v
 function InformeFormDialog({ salidaId, onClose, informe, mode }: {
   salidaId: string; onClose: () => void; informe?: import("@/types/informes").InformeResponse; mode: "create" | "edit"
 }) {
+  const uid = useId()
   const createMutation = useCreateInforme(salidaId)
   const updateMutation = useUpdateInforme(salidaId)
 
@@ -572,9 +573,9 @@ function InformeFormDialog({ salidaId, onClose, informe, mode }: {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label>¿Se realizó la salida? *</Label>
+              <Label htmlFor={`${uid}-seRealizoLaSalida`}>¿Se realizó la salida? *</Label>
               <Select value={form.seRealizo} onValueChange={(v) => update("seRealizo", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-seRealizoLaSalida`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="true">Sí</SelectItem>
                   <SelectItem value="false">No</SelectItem>
@@ -582,9 +583,9 @@ function InformeFormDialog({ salidaId, onClose, informe, mode }: {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>¿Lograron la cumbre?</Label>
+              <Label htmlFor={`${uid}-lograronLaCumbre`}>¿Lograron la cumbre?</Label>
               <Select value={form.lograronCumbre} onValueChange={(v) => update("lograronCumbre", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-lograronLaCumbre`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="true">Sí</SelectItem>
                   <SelectItem value="false">No</SelectItem>
@@ -605,22 +606,22 @@ function InformeFormDialog({ salidaId, onClose, informe, mode }: {
                 { key: "horaRegresoClub", label: "Regreso club" },
               ].map(({ key, label }) => (
                 <div key={key} className="space-y-1">
-                  <Label className="text-xs">{label}</Label>
-                  <Input type="time" value={form[key as keyof typeof form]} onChange={(e) => update(key, e.target.value)} />
+                  <Label htmlFor={`${uid}-${key}`} className="text-xs">{label}</Label>
+                  <Input id={`${uid}-${key}`} type="time" value={form[key as keyof typeof form]} onChange={(e) => update(key, e.target.value)} />
                 </div>
               ))}
             </div>
           </fieldset>
 
           <div className="space-y-2">
-            <Label>Condiciones meteorológicas</Label>
-            <textarea className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" rows={2} value={form.condicionesMeterologicas} onChange={(e) => update("condicionesMeterologicas", e.target.value)} />
+            <Label htmlFor={`${uid}-condicionesMeteorologicas`}>Condiciones meteorológicas</Label>
+            <textarea id={`${uid}-condicionesMeteorologicas`} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" rows={2} value={form.condicionesMeterologicas} onChange={(e) => update("condicionesMeterologicas", e.target.value)} />
           </div>
 
           <div className="space-y-2">
-            <Label>¿Se contrató guía? *</Label>
+            <Label htmlFor={`${uid}-seContratoGuia`}>¿Se contrató guía? *</Label>
             <Select value={form.alquiloGuia} onValueChange={(v) => update("alquiloGuia", v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-seContratoGuia`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="false">No</SelectItem>
                 <SelectItem value="true">Sí</SelectItem>
@@ -629,12 +630,12 @@ function InformeFormDialog({ salidaId, onClose, informe, mode }: {
           </div>
 
           <div className="space-y-2">
-            <Label>Crónica</Label>
-            <textarea className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" rows={4} value={form.cronica} onChange={(e) => update("cronica", e.target.value)} />
+            <Label htmlFor={`${uid}-cronica`}>Crónica</Label>
+            <textarea id={`${uid}-cronica`} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" rows={4} value={form.cronica} onChange={(e) => update("cronica", e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label>Observaciones</Label>
-            <textarea className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" rows={2} value={form.observaciones} onChange={(e) => update("observaciones", e.target.value)} />
+            <Label htmlFor={`${uid}-observaciones`}>Observaciones</Label>
+            <textarea id={`${uid}-observaciones`} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" rows={2} value={form.observaciones} onChange={(e) => update("observaciones", e.target.value)} />
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-border">

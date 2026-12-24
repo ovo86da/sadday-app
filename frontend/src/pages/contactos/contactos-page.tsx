@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useContactosList, useCreateContacto, useUpdateContacto, useDeleteContacto } from "@/hooks/use-contactos"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,6 +35,7 @@ const EMPTY_FORM: CreateContactoRequest = {
 }
 
 export function ContactosPage() {
+  const uid = useId()
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState("")
   const [searchDebounced, setSearchDebounced] = useState("")
@@ -312,10 +313,11 @@ export function ContactosPage() {
 
           <div className="space-y-4 py-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">
+              <label htmlFor={`${uid}-nombre`} className="text-xs font-medium text-muted-foreground">
                 Nombre <span className="text-destructive">*</span>
               </label>
               <Input
+                id={`${uid}-nombre`}
                 placeholder="Nombre completo"
                 value={form.nombre}
                 onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))}
@@ -323,16 +325,18 @@ export function ContactosPage() {
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Teléfono</label>
+              <label htmlFor={`${uid}-telefono`} className="text-xs font-medium text-muted-foreground">Teléfono</label>
               <Input
+                id={`${uid}-telefono`}
                 placeholder="+593 99 999 9999"
                 value={form.telefono ?? ""}
                 onChange={(e) => setForm((f) => ({ ...f, telefono: e.target.value }))}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Correo electrónico</label>
+              <label htmlFor={`${uid}-correoElectronico`} className="text-xs font-medium text-muted-foreground">Correo electrónico</label>
               <Input
+                id={`${uid}-correoElectronico`}
                 type="email"
                 placeholder="contacto@ejemplo.com"
                 value={form.correo ?? ""}
@@ -340,8 +344,9 @@ export function ContactosPage() {
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Notas</label>
+              <label htmlFor={`${uid}-notas`} className="text-xs font-medium text-muted-foreground">Notas</label>
               <Input
+                id={`${uid}-notas`}
                 placeholder="Información adicional..."
                 value={form.notas ?? ""}
                 onChange={(e) => setForm((f) => ({ ...f, notas: e.target.value }))}

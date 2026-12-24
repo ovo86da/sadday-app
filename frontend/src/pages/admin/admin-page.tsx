@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from "react"
+import { useId, useState, useRef, useMemo } from "react"
 import {
   useUsuariosAuth, useDesbloquearUsuario, useForzarCierreSesion, useCambiarEstadoAcceso,
   useConfiguracion, useActualizarConfig,
@@ -275,6 +275,7 @@ function NumericConfigRow({
   valor: string | undefined
   min?: number
 }) {
+  const uid = useId()
   const actualizarMutation = useActualizarConfig()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState("")
@@ -307,13 +308,14 @@ function NumericConfigRow({
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="space-y-1">
-        <Label className="text-sm font-medium">{label}</Label>
+        <Label htmlFor={uid} className="text-sm font-medium">{label}</Label>
         <p className="text-xs text-muted-foreground">{description}</p>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         {editing ? (
           <>
             <Input
+              id={uid}
               ref={inputRef}
               type="number"
               min={min}
@@ -502,6 +504,7 @@ const mdComponents: Components = {
 // ── Create Doc Modal ──────────────────────────────────────────────────────────
 
 function CreateDocModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const uid = useId()
   const mutation = useCreateLegalDoc()
   const [form, setForm] = useState({
     code: "", title: "", description: "", documentType: "POLICY",
@@ -540,14 +543,14 @@ function CreateDocModal({ open, onClose }: { open: boolean; onClose: () => void 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label>Código <span className="text-destructive">*</span></Label>
-              <Input value={form.code} onChange={(e) => set("code")(e.target.value.toUpperCase())}
+              <Label htmlFor={`${uid}-codigo`}>Código <span className="text-destructive">*</span></Label>
+              <Input id={`${uid}-codigo`} value={form.code} onChange={(e) => set("code")(e.target.value.toUpperCase())}
                 placeholder="PRIVACY_POLICY" className="font-mono" />
             </div>
             <div className="space-y-1.5">
-              <Label>Tipo</Label>
+              <Label htmlFor={`${uid}-tipo`}>Tipo</Label>
               <Select value={form.documentType} onValueChange={set("documentType")}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-tipo`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="POLICY">Política</SelectItem>
                   <SelectItem value="WAIVER">Exoneración</SelectItem>
@@ -559,20 +562,20 @@ function CreateDocModal({ open, onClose }: { open: boolean; onClose: () => void 
           </div>
 
           <div className="space-y-1.5">
-            <Label>Título <span className="text-destructive">*</span></Label>
-            <Input value={form.title} onChange={(e) => set("title")(e.target.value)} placeholder="Política de Privacidad" />
+            <Label htmlFor={`${uid}-titulo`}>Título <span className="text-destructive">*</span></Label>
+            <Input id={`${uid}-titulo`} value={form.title} onChange={(e) => set("title")(e.target.value)} placeholder="Política de Privacidad" />
           </div>
 
           <div className="space-y-1.5">
-            <Label>Descripción</Label>
-            <Input value={form.description} onChange={(e) => set("description")(e.target.value)}
+            <Label htmlFor={`${uid}-descripcion`}>Descripción</Label>
+            <Input id={`${uid}-descripcion`} value={form.description} onChange={(e) => set("description")(e.target.value)}
               placeholder="Breve descripción del propósito del documento" />
           </div>
 
           <div className="space-y-1.5">
-            <Label>Etapa requerida</Label>
+            <Label htmlFor={`${uid}-etapaRequerida`}>Etapa requerida</Label>
             <Select value={form.requiredStage} onValueChange={set("requiredStage")}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-etapaRequerida`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="REGISTRATION">Registro</SelectItem>
                 <SelectItem value="PROFILE_COMPLETION">Completar perfil</SelectItem>
@@ -595,8 +598,9 @@ function CreateDocModal({ open, onClose }: { open: boolean; onClose: () => void 
           </div>
 
           <div className="space-y-1.5">
-            <Label>Contenido (Markdown) <span className="text-destructive">*</span></Label>
+            <Label htmlFor={`${uid}-contenido`}>Contenido (Markdown) <span className="text-destructive">*</span></Label>
             <textarea
+              id={`${uid}-contenido`}
               value={form.content}
               onChange={(e) => set("content")(e.target.value)}
               rows={10}
@@ -620,6 +624,7 @@ function CreateDocModal({ open, onClose }: { open: boolean; onClose: () => void 
 // ── New Version Modal ─────────────────────────────────────────────────────────
 
 function NewVersionModal({ doc, onClose }: { doc: LegalDocSummary | null; onClose: () => void }) {
+  const uid = useId()
   const mutation = useCreateNewVersion()
   const docId = doc?.id ?? null
   const { data: docFull, isLoading: loadingFull } = useLegalDocFull(docId)
@@ -682,13 +687,14 @@ function NewVersionModal({ doc, onClose }: { doc: LegalDocSummary | null; onClos
           <div className={cn("flex gap-3 min-h-0")} style={{ height: 440 }}>
             {(viewMode === "editor" || viewMode === "split") && (
               <div className={cn("flex flex-col min-h-0", viewMode === "split" ? "w-1/2" : "w-full")}>
-                <Label className="mb-1.5 text-xs text-muted-foreground font-medium">Markdown</Label>
+                <Label htmlFor={`${uid}-markdown`} className="mb-1.5 text-xs text-muted-foreground font-medium">Markdown</Label>
                 {loadingFull && editedContent === null ? (
                   <div className="flex-1 flex items-center justify-center rounded-lg border border-input bg-background/50">
                     <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                   </div>
                 ) : (
                   <textarea
+                    id={`${uid}-markdown`}
                     value={content}
                     onChange={(e) => setEditedContent(e.target.value)}
                     placeholder={"# Título\n\nTexto del documento en Markdown..."}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useId, useState, useEffect } from "react"
 import { useSearchParams } from "react-router"
 import {
   Map, Mountain, CheckCircle2, Clock, Truck, User2,
@@ -62,6 +62,7 @@ export function PlanificadorPage() {
 // ─── Tab: Buscar por ruta ─────────────────────────────────────────────────────
 
 function PorRutaTab() {
+  const uid = useId()
   const [categoria, setCategoria] = useState<TipoActividad | null>(null)
   const [mountainId, setMountainId] = useState<number | null>(null)
   const [rutaIdState, setRutaId] = useState<number | null>(null)
@@ -123,13 +124,13 @@ function PorRutaTab() {
           {/* Montaña (solo Alpinismo) */}
           {categoria === "ALPINISMO" && (
             <div className="space-y-1">
-              <label className="text-sm font-medium">Montaña</label>
+              <label htmlFor={`${uid}-montana`} className="text-sm font-medium">Montaña</label>
               <Select
                 disabled={loadingMountains}
                 value={mountainId?.toString() ?? ""}
                 onValueChange={handleMountainChange}
               >
-                <SelectTrigger>
+                <SelectTrigger id={`${uid}-montana`}>
                   <SelectValue placeholder="Selecciona una montaña" />
                 </SelectTrigger>
                 <SelectContent>
@@ -145,13 +146,13 @@ function PorRutaTab() {
 
           {/* Ruta */}
           <div className="space-y-1">
-            <label className="text-sm font-medium">Ruta</label>
+            <label htmlFor={`${uid}-ruta`} className="text-sm font-medium">Ruta</label>
             <Select
               disabled={!routeSelectorEnabled || loadingRutas}
               value={rutaId?.toString() ?? ""}
               onValueChange={(v) => setRutaId(Number(v))}
             >
-              <SelectTrigger>
+              <SelectTrigger id={`${uid}-ruta`}>
                 <SelectValue
                   placeholder={
                     categoria === "ALPINISMO" && !mountainId
@@ -189,6 +190,7 @@ function PorRutaTab() {
 // ─── Tab: Desde salida planificada ───────────────────────────────────────────
 
 function PorSalidaTab({ initialSalidaId }: { initialSalidaId?: string }) {
+  const uid = useId()
   const [rutaId, setRutaId] = useState<number | null>(null)
   const [salidaSeleccionadaState, setSalidaSeleccionada] = useState<string | null>(initialSalidaId ?? null)
 
@@ -211,13 +213,13 @@ function PorSalidaTab({ initialSalidaId }: { initialSalidaId?: string }) {
   return (
     <div className="space-y-4">
       <div className="max-w-lg space-y-1">
-        <label className="text-sm font-medium">Salida planificada</label>
+        <label htmlFor={`${uid}-salidaPlanificada`} className="text-sm font-medium">Salida planificada</label>
         <Select
           disabled={loadingSalidas}
           value={salidaSeleccionada ?? ""}
           onValueChange={handleSalidaChange}
         >
-          <SelectTrigger>
+          <SelectTrigger id={`${uid}-salidaPlanificada`}>
             <SelectValue placeholder="Selecciona una salida planificada" />
           </SelectTrigger>
           <SelectContent>

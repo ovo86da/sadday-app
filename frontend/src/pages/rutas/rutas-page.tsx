@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react"
+import { useId, useState, useEffect, useRef } from "react"
 import { useRutasList, useDeleteRuta, useAprobarRuta, useRechazarRuta } from "@/hooks/use-rutas"
 import { useMountainsList } from "@/hooks/use-mountains"
 import { useLookups } from "@/hooks/use-socios"
@@ -69,6 +69,7 @@ function countActiveAdvanced(f: AdvancedFilters): number {
 }
 
 export function RutasPage() {
+  const uid = useId()
   const user = useAuthStore((s) => s.user)
   const userRole = user?.rol?.toUpperCase() ?? ""
   const canEdit = ["ADMIN", "SECRETARIA", "DIRECTIVO"].includes(userRole)
@@ -278,12 +279,12 @@ export function RutasPage() {
 
                 {/* Nivel mínimo */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Nivel mínimo de socio</Label>
+                  <Label htmlFor={`${uid}-nivelMinimoDeSocio`} className="text-xs text-muted-foreground">Nivel mínimo de socio</Label>
                   <Select
                     value={advanced.nivelMinimoSocioId}
                     onValueChange={(v) => setAdv("nivelMinimoSocioId", v === "all" ? "" : v)}
                   >
-                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Cualquier nivel" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-nivelMinimoDeSocio`} className="h-9 text-sm"><SelectValue placeholder="Cualquier nivel" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Cualquier nivel</SelectItem>
                       {lookups?.clasificaciones
@@ -298,12 +299,12 @@ export function RutasPage() {
 
                 {/* Requiere permisos */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Permisos</Label>
+                  <Label htmlFor={`${uid}-permisos`} className="text-xs text-muted-foreground">Permisos</Label>
                   <Select
                     value={advanced.requierePermisos}
                     onValueChange={(v) => setAdv("requierePermisos", v === "all" ? "" : v)}
                   >
-                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Todos" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-permisos`} className="h-9 text-sm"><SelectValue placeholder="Todos" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Todos</SelectItem>
                       <SelectItem value="true">Requiere permisos</SelectItem>
@@ -314,12 +315,12 @@ export function RutasPage() {
 
                 {/* Tiene track GPS */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Track GPS</Label>
+                  <Label htmlFor={`${uid}-trackGps`} className="text-xs text-muted-foreground">Track GPS</Label>
                   <Select
                     value={advanced.tieneTrack}
                     onValueChange={(v) => setAdv("tieneTrack", v === "all" ? "" : v)}
                   >
-                    <SelectTrigger className="h-9 w-full text-sm"><SelectValue placeholder="Todos" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-trackGps`} className="h-9 w-full text-sm"><SelectValue placeholder="Todos" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Todos</SelectItem>
                       <SelectItem value="true">Con track GPS</SelectItem>
@@ -330,9 +331,11 @@ export function RutasPage() {
 
                 {/* Longitud */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Longitud (km)</Label>
+                  <Label htmlFor={`${uid}-longitudKmMin`} className="text-xs text-muted-foreground">Longitud (km)</Label>
                   <div className="flex items-center gap-2">
                     <Input
+                      id={`${uid}-longitudKmMin`}
+                      aria-label="Longitud (km), mínimo"
                       type="number"
                       min={0}
                       max={9999}
@@ -343,6 +346,7 @@ export function RutasPage() {
                     />
                     <span className="text-muted-foreground text-xs">—</span>
                     <Input
+                      aria-label="Longitud (km), máximo"
                       type="number"
                       min={0}
                       max={9999}
@@ -356,9 +360,11 @@ export function RutasPage() {
 
                 {/* Desnivel */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Desnivel + (m)</Label>
+                  <Label htmlFor={`${uid}-desnivelMin`} className="text-xs text-muted-foreground">Desnivel + (m)</Label>
                   <div className="flex items-center gap-2">
                     <Input
+                      id={`${uid}-desnivelMin`}
+                      aria-label="Desnivel + (m), mínimo"
                       type="number"
                       min={0}
                       max={9999}
@@ -369,6 +375,7 @@ export function RutasPage() {
                     />
                     <span className="text-muted-foreground text-xs">—</span>
                     <Input
+                      aria-label="Desnivel + (m), máximo"
                       type="number"
                       min={0}
                       max={9999}
@@ -382,9 +389,11 @@ export function RutasPage() {
 
                 {/* Duración */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Duración (días)</Label>
+                  <Label htmlFor={`${uid}-duracionDiasMin`} className="text-xs text-muted-foreground">Duración (días)</Label>
                   <div className="flex items-center gap-2">
                     <Input
+                      id={`${uid}-duracionDiasMin`}
+                      aria-label="Duración (días), mínimo"
                       type="number"
                       min={1}
                       max={365}
@@ -395,6 +404,7 @@ export function RutasPage() {
                     />
                     <span className="text-muted-foreground text-xs">—</span>
                     <Input
+                      aria-label="Duración (días), máximo"
                       type="number"
                       min={1}
                       max={365}

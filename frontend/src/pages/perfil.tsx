@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { QRCodeSVG } from "qrcode.react"
 import { Link, useSearchParams } from "react-router"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
@@ -412,6 +412,7 @@ function MfaSection() {
 // ─── Edit Perfil Section ──────────────────────────────────────────────────────
 
 function EditPerfilSection({ data, onDone }: { data: SocioResponse; onDone: () => void }) {
+  const uid = useId()
   const queryClient = useQueryClient()
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } =
@@ -450,8 +451,9 @@ function EditPerfilSection({ data, onDone }: { data: SocioResponse; onDone: () =
           { name: "telefono" as const, label: "Teléfono", type: "text" },
         ]).map(({ name, label, type }) => (
           <div key={name} className="space-y-1.5">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">{label}</label>
+            <label htmlFor={`${uid}-${name}`} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">{label}</label>
             <input
+              id={`${uid}-${name}`}
               type={type}
               className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               {...register(name)}
@@ -460,8 +462,9 @@ function EditPerfilSection({ data, onDone }: { data: SocioResponse; onDone: () =
           </div>
         ))}
         <div className="space-y-1.5 sm:col-span-2">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Dirección</label>
+          <label htmlFor={`${uid}-direccion`} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Dirección</label>
           <input
+            id={`${uid}-direccion`}
             type="text"
             className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             {...register("direccion")}
@@ -496,6 +499,7 @@ function EditPerfilSection({ data, onDone }: { data: SocioResponse; onDone: () =
 // ─── Change Password Section ─────────────────────────────────────────────────
 
 function ChangePasswordSection() {
+  const uid = useId()
   const [totpDialogOpen, setTotpDialogOpen] = useState(false)
   const [totpCode, setTotpCode] = useState("")
   const [totpError, setTotpError] = useState("")
@@ -582,8 +586,9 @@ function ChangePasswordSection() {
     <>
       <form onSubmit={handleSubmit(() => preflightMutation.mutate())} className="space-y-4">
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Contraseña actual</label>
+          <label htmlFor={`${uid}-contrasenaActual`} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Contraseña actual</label>
           <input
+            id={`${uid}-contrasenaActual`}
             type="password"
             autoComplete="current-password"
             className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -595,8 +600,9 @@ function ChangePasswordSection() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Nueva contraseña</label>
+          <label htmlFor={`${uid}-nuevaContrasena`} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Nueva contraseña</label>
           <input
+            id={`${uid}-nuevaContrasena`}
             type="password"
             autoComplete="new-password"
             className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -609,8 +615,9 @@ function ChangePasswordSection() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Confirmar nueva contraseña</label>
+          <label htmlFor={`${uid}-confirmarNuevaContrasena`} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Confirmar nueva contraseña</label>
           <input
+            id={`${uid}-confirmarNuevaContrasena`}
             type="password"
             autoComplete="new-password"
             className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -709,6 +716,7 @@ function CreateApiKeyModal({
   onClose: () => void
   onCreated: () => void
 }) {
+  const uid = useId()
   const [nombre, setNombre] = useState("")
   const [error, setError] = useState("")
   const [createdKey, setCreatedKey] = useState<CreatedApiKey | null>(null)
@@ -780,10 +788,11 @@ function CreateApiKeyModal({
         ) : (
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+              <label htmlFor={`${uid}-nombreDescriptivo`} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
                 Nombre descriptivo
               </label>
               <input
+                id={`${uid}-nombreDescriptivo`}
                 type="text"
                 value={nombre}
                 onChange={(e) => { setNombre(e.target.value); setError("") }}
@@ -1083,6 +1092,7 @@ function ContactoForm({
   onChange: (field: string, v: string) => void
   errors: Record<string, string>
 }) {
+  const uid = useId()
   return (
     <div className="space-y-4">
       <p className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-primary bg-primary/10 inline-block px-2 py-1 rounded-md">
@@ -1090,8 +1100,9 @@ function ContactoForm({
       </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Nombre completo</label>
+          <label htmlFor={`${uid}-nombreCompleto`} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Nombre completo</label>
           <input
+            id={`${uid}-nombreCompleto`}
             type="text"
             value={value.nombreCompleto}
             onChange={(e) => onChange("nombreCompleto", e.target.value)}
@@ -1101,8 +1112,9 @@ function ContactoForm({
           {fieldErrors.nombreCompleto && <p className="text-xs text-destructive">{fieldErrors.nombreCompleto}</p>}
         </div>
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Relación</label>
+          <label htmlFor={`${uid}-relacion`} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Relación</label>
           <select
+            id={`${uid}-relacion`}
             value={value.relacion}
             onChange={(e) => onChange("relacion", e.target.value)}
             className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -1113,8 +1125,9 @@ function ContactoForm({
           {fieldErrors.relacion && <p className="text-xs text-destructive">{fieldErrors.relacion}</p>}
         </div>
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Celular</label>
+          <label htmlFor={`${uid}-celular`} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Celular</label>
           <input
+            id={`${uid}-celular`}
             type="text"
             inputMode="numeric"
             value={value.celular}
@@ -1123,8 +1136,9 @@ function ContactoForm({
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Dirección</label>
+          <label htmlFor={`${uid}-direccion`} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">Dirección</label>
           <input
+            id={`${uid}-direccion`}
             type="text"
             value={value.direccion}
             onChange={(e) => onChange("direccion", e.target.value)}
@@ -1240,6 +1254,7 @@ function EmergencyContactsTab() {
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
 
 function MedicalInfoTab() {
+  const uid = useId()
   const { data: info, isLoading } = useMyMedicalInfo()
   const mutation = useUpdateMedicalInfo()
 
@@ -1307,8 +1322,9 @@ function MedicalInfoTab() {
 
       {/* Tipo de sangre */}
       <div className="space-y-1.5">
-        <label className={labelClass}>Tipo de sangre</label>
+        <label htmlFor={`${uid}-tipoDeSangre`} className={labelClass}>Tipo de sangre</label>
         <select
+          id={`${uid}-tipoDeSangre`}
           value={form.bloodType}
           onChange={(e) => set("bloodType")(e.target.value)}
           className={fieldClass}
@@ -1331,8 +1347,9 @@ function MedicalInfoTab() {
         </label>
         {form.hasRelevantAllergies && (
           <div className="pl-6 space-y-1.5">
-            <label className={labelClass}>Detalle de alergias</label>
+            <label htmlFor={`${uid}-detalleDeAlergias`} className={labelClass}>Detalle de alergias</label>
             <textarea
+              id={`${uid}-detalleDeAlergias`}
               value={form.allergiesDetail}
               onChange={(e) => set("allergiesDetail")(e.target.value)}
               rows={3}
@@ -1357,8 +1374,9 @@ function MedicalInfoTab() {
         </label>
         {form.hasRelevantMedicalCondition && (
           <div className="pl-6 space-y-1.5">
-            <label className={labelClass}>Detalle de la condición</label>
+            <label htmlFor={`${uid}-detalleDeLaCondicion`} className={labelClass}>Detalle de la condición</label>
             <textarea
+              id={`${uid}-detalleDeLaCondicion`}
               value={form.medicalConditionDetail}
               onChange={(e) => set("medicalConditionDetail")(e.target.value)}
               rows={3}
@@ -1383,8 +1401,9 @@ function MedicalInfoTab() {
         </label>
         {form.usesEmergencyMedication && (
           <div className="pl-6 space-y-1.5">
-            <label className={labelClass}>Medicación y dosis</label>
+            <label htmlFor={`${uid}-medicacionYDosis`} className={labelClass}>Medicación y dosis</label>
             <textarea
+              id={`${uid}-medicacionYDosis`}
               value={form.emergencyMedicationDetail}
               onChange={(e) => set("emergencyMedicationDetail")(e.target.value)}
               rows={3}
@@ -1398,8 +1417,9 @@ function MedicalInfoTab() {
 
       {/* Notas adicionales */}
       <div className="space-y-1.5">
-        <label className={labelClass}>Notas adicionales (opcional)</label>
+        <label htmlFor={`${uid}-notasAdicionales`} className={labelClass}>Notas adicionales (opcional)</label>
         <textarea
+          id={`${uid}-notasAdicionales`}
           value={form.additionalNotes}
           onChange={(e) => set("additionalNotes")(e.target.value)}
           rows={3}
