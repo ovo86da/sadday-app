@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
@@ -50,6 +50,7 @@ function validateEmail(v: string) {
 // ─── Component ───────────────────────────────────────
 
 export function SocioFormDialog({ open, onClose, mode, socioId }: Props) {
+  const uid = useId()
   const user = useAuthStore((s) => s.user)
   const isAdminOrSecretaria = ["ADMIN", "SECRETARIA"].includes(user?.rol?.toUpperCase() ?? "")
 
@@ -359,9 +360,9 @@ export function SocioFormDialog({ open, onClose, mode, socioId }: Props) {
                   <Field label="Fecha de nacimiento *" value={form.fechaNacimiento} onChange={(v) => update("fechaNacimiento", v)} type="date" required />
                   <Field label="Fecha de ingreso" value={form.fechaIngreso} onChange={(v) => update("fechaIngreso", v)} type="date" />
                   <div className="space-y-2">
-                    <Label>Tipo de sangre</Label>
+                    <Label htmlFor={`${uid}-tipoSangre`}>Tipo de sangre</Label>
                     <Select value={form.tipoSangre || "__none__"} onValueChange={(v) => update("tipoSangre", v === "__none__" ? "" : v)}>
-                      <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                      <SelectTrigger id={`${uid}-tipoSangre`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="__none__">— Sin especificar —</SelectItem>
                         {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((t) => (
@@ -412,9 +413,9 @@ export function SocioFormDialog({ open, onClose, mode, socioId }: Props) {
                 <legend className="text-sm font-semibold text-foreground">Clasificación</legend>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label>Tipo de socio</Label>
+                    <Label htmlFor={`${uid}-tipoSocio`}>Tipo de socio</Label>
                     <Select value={form.tipoSocioId} onValueChange={(v) => update("tipoSocioId", v)}>
-                      <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                      <SelectTrigger id={`${uid}-tipoSocio`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                       <SelectContent>
                         {lookups?.tiposSocio.map((t) => (
                           <SelectItem key={t.id} value={String(t.id)}>{t.nombre}</SelectItem>
@@ -423,9 +424,9 @@ export function SocioFormDialog({ open, onClose, mode, socioId }: Props) {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>Nivel técnico</Label>
+                    <Label htmlFor={`${uid}-nivelTecnico`}>Nivel técnico</Label>
                     <Select value={form.nivelTecnicoId} onValueChange={(v) => update("nivelTecnicoId", v)}>
-                      <SelectTrigger><SelectValue placeholder="Sin asignar" /></SelectTrigger>
+                      <SelectTrigger id={`${uid}-nivelTecnico`}><SelectValue placeholder="Sin asignar" /></SelectTrigger>
                       <SelectContent>
                         {lookups?.clasificaciones.map((c) => (
                           <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>
@@ -435,9 +436,9 @@ export function SocioFormDialog({ open, onClose, mode, socioId }: Props) {
                   </div>
                   {isAdminOrSecretaria && (
                     <div className="space-y-2">
-                      <Label>Estado de habilitación</Label>
+                      <Label htmlFor={`${uid}-estadoHabilitacion`}>Estado de habilitación</Label>
                       <Select value={form.estadoHabilitacionId} onValueChange={(v) => update("estadoHabilitacionId", v)}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar estado..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-estadoHabilitacion`}><SelectValue placeholder="Seleccionar estado..." /></SelectTrigger>
                         <SelectContent>
                           {lookups?.estadosHabilitacion.map((e) => (
                             <SelectItem key={e.id} value={String(e.id)}>{e.nombre}</SelectItem>
@@ -448,9 +449,9 @@ export function SocioFormDialog({ open, onClose, mode, socioId }: Props) {
                   )}
                   {isAdminOrSecretaria && (
                     <div className="space-y-2">
-                      <Label>Rol en el sistema</Label>
+                      <Label htmlFor={`${uid}-rolSistema`}>Rol en el sistema</Label>
                       <Select value={rolSistemaId} onValueChange={setRolSistemaId}>
-                        <SelectTrigger><SelectValue placeholder="Seleccionar rol..." /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-rolSistema`}><SelectValue placeholder="Seleccionar rol..." /></SelectTrigger>
                         <SelectContent>
                           {lookups?.rolesSistema
                             .filter((r) => r.nombre.toLowerCase() !== "admin")
@@ -545,10 +546,12 @@ function Field({
   required?: boolean
   placeholder?: string
 }) {
+  const id = useId()
   return (
     <div className="space-y-1.5">
-      <Label>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Input
+        id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
