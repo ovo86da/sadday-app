@@ -33,7 +33,7 @@ push/PR
   │                                 (levanta PostgreSQL real con Testcontainers)
   │                                 Genera reporte de cobertura JaCoCo
   │
-  ├── test-frontend ─────────────── Frontend: type check TypeScript + Vitest + build
+  ├── test-frontend ─────────────── Frontend: type check TypeScript + ESLint + Vitest + build
   │
   ├── sonar ─────────────────────── (espera a que `test` termine)
   │                                 Sube análisis a SonarCloud: cobertura,
