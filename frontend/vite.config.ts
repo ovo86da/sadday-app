@@ -41,7 +41,10 @@ export default defineConfig({
     host: "127.0.0.1",
     proxy: {
       "/api": {
-        target: "http://localhost:8080",
+        // Configurable para poder levantar un segundo entorno (un worktree del
+        // agente /work) en otros puertos sin pisar el de desarrollo. Ver
+        // scripts/worktree.sh.
+        target: process.env.API_PROXY_TARGET ?? "http://localhost:8080",
         changeOrigin: true,
       },
     },
