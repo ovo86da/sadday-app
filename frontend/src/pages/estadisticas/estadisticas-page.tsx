@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react"
+import React, { useId, useState, useEffect, useRef } from "react"
 import {
   BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer,
   XAxis, YAxis, Tooltip, Legend, LabelList,
@@ -708,6 +708,7 @@ const ESTADO_VARIANT: Record<string, "default" | "secondary" | "outline" | "dest
 // ─── Actividad por Período ────────────────────────────────────────────────────
 
 function PeriodoBusquedaPanel() {
+  const uid = useId()
   const [tipo,          setTipo]          = useState<TipoPeriodoBusqueda>("salidas")
   const [tipoActividad, setTipoActividad] = useState<string | undefined>(undefined)
   const [fechaDesde,    setFechaDesde]    = useState(primerDiaMes())
@@ -753,9 +754,9 @@ function PeriodoBusquedaPanel() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {/* Tipo */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Buscar</label>
+            <label htmlFor={`${uid}-buscar`} className="text-xs font-medium text-muted-foreground">Buscar</label>
             <Select value={tipo} onValueChange={(v) => setTipo(v as TipoPeriodoBusqueda)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-buscar`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="salidas">Salidas</SelectItem>
                 <SelectItem value="montanas">Montañas</SelectItem>
@@ -766,12 +767,12 @@ function PeriodoBusquedaPanel() {
 
           {/* Categoría */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Categoría</label>
+            <label htmlFor={`${uid}-categoria`} className="text-xs font-medium text-muted-foreground">Categoría</label>
             <Select
               value={tipoActividad ?? "all"}
               onValueChange={(v) => setTipoActividad(v === "all" ? undefined : v)}
             >
-              <SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-categoria`}><SelectValue placeholder="Todas" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas</SelectItem>
                 <SelectItem value="ALPINISMO">Alpinismo</SelectItem>
@@ -784,14 +785,14 @@ function PeriodoBusquedaPanel() {
 
           {/* Fecha desde */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Desde</label>
-            <Input type="date" value={fechaDesde} onChange={(e) => setFechaDesde(e.target.value)} />
+            <label htmlFor={`${uid}-desde`} className="text-xs font-medium text-muted-foreground">Desde</label>
+            <Input id={`${uid}-desde`} type="date" value={fechaDesde} onChange={(e) => setFechaDesde(e.target.value)} />
           </div>
 
           {/* Fecha hasta */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Hasta</label>
-            <Input type="date" value={fechaHasta} onChange={(e) => setFechaHasta(e.target.value)} />
+            <label htmlFor={`${uid}-hasta`} className="text-xs font-medium text-muted-foreground">Hasta</label>
+            <Input id={`${uid}-hasta`} type="date" value={fechaHasta} onChange={(e) => setFechaHasta(e.target.value)} />
           </div>
         </div>
 
@@ -999,6 +1000,7 @@ function PeriodoRutasTable({ items }: { items: RutaPeriodoItem[] }) {
 // ─── BusquedaTab ──────────────────────────────────────────────────────────────
 
 function BusquedaTab() {
+  const uid = useId()
   const [filters, setFilters] = useState<ParticipantesFilters>({})
   const [appliedFilters, setAppliedFilters] = useState<ParticipantesFilters | null>(null)
   const [selectedMountain, setSelectedMountain] = useState<number | undefined>()
@@ -1174,12 +1176,13 @@ function BusquedaTab() {
         <div className="p-5 space-y-5">
           {/* Nombre del socio — campo destacado */}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <label htmlFor={`${uid}-buscarPorNombre`} className="mb-1.5 block text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Buscar por nombre
             </label>
             <div className="relative max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
+                id={`${uid}-buscarPorNombre`}
                 className="pl-9"
                 placeholder="Nombre, apellido o cédula..."
                 value={filters.q ?? ""}
@@ -1191,18 +1194,18 @@ function BusquedaTab() {
 
           {/* Filtros secundarios */}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <p className="mb-1.5 block text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Filtros de actividad
-            </label>
+            </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {/* Nivel técnico */}
               <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">Nivel técnico</label>
+                <label htmlFor={`${uid}-nivelTecnico`} className="text-xs font-medium text-muted-foreground">Nivel técnico</label>
                 <Select
                   value={filters.nivelTecnicoId?.toString() ?? "all"}
                   onValueChange={(v) => setFilter("nivelTecnicoId", v === "all" ? undefined : v)}
                 >
-                  <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-nivelTecnico`}><SelectValue placeholder="Todos" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Todos</SelectItem>
                     {lookups?.clasificaciones.map((c) => (
@@ -1214,7 +1217,7 @@ function BusquedaTab() {
 
               {/* Categoría */}
               <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">Categoría</label>
+                <label htmlFor={`${uid}-categoria`} className="text-xs font-medium text-muted-foreground">Categoría</label>
                 <Select
                   value={filters.tipoActividad ?? "all"}
                   onValueChange={(v) => {
@@ -1227,7 +1230,7 @@ function BusquedaTab() {
                     }
                   }}
                 >
-                  <SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-categoria`}><SelectValue placeholder="Todas" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Todas</SelectItem>
                     <SelectItem value="ALPINISMO">Alpinismo</SelectItem>
@@ -1241,7 +1244,7 @@ function BusquedaTab() {
               {/* Montaña — solo si categoría es Alpinismo */}
               {esAlpinismo && (
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-muted-foreground">Montaña</label>
+                  <label htmlFor={`${uid}-montana`} className="text-xs font-medium text-muted-foreground">Montaña</label>
                   <Select
                     value={filters.mountainId?.toString() ?? "all"}
                     onValueChange={(v) => {
@@ -1251,7 +1254,7 @@ function BusquedaTab() {
                       setFilter("rutaId", undefined)
                     }}
                   >
-                    <SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-montana`}><SelectValue placeholder="Todas" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Todas</SelectItem>
                       {mountains?.content.map((m) => (
@@ -1265,13 +1268,13 @@ function BusquedaTab() {
               {/* Ruta — solo si categoría es Alpinismo */}
               {esAlpinismo && (
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-muted-foreground">Ruta</label>
+                  <label htmlFor={`${uid}-ruta`} className="text-xs font-medium text-muted-foreground">Ruta</label>
                   <Select
                     value={filters.rutaId?.toString() ?? "all"}
                     onValueChange={(v) => setFilter("rutaId", v === "all" ? undefined : Number(v))}
                     disabled={!filters.mountainId}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id={`${uid}-ruta`}>
                       <SelectValue placeholder={filters.mountainId ? "Todas" : "Selecciona montaña primero"} />
                     </SelectTrigger>
                     <SelectContent>
@@ -1286,12 +1289,12 @@ function BusquedaTab() {
 
               {/* Dignidad */}
               <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">Dignidad</label>
+                <label htmlFor={`${uid}-dignidad`} className="text-xs font-medium text-muted-foreground">Dignidad</label>
                 <Select
                   value={filters.dignidadId?.toString() ?? "all"}
                   onValueChange={(v) => setFilter("dignidadId", v === "all" ? undefined : Number(v))}
                 >
-                  <SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-dignidad`}><SelectValue placeholder="Todas" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Todas</SelectItem>
                     {salidaLookups?.dignidades.map((d) => (
@@ -1700,6 +1703,7 @@ const COLOR_MENOS  = "#f59e0b"
 const COLOR_ASIST  = "#10b981"
 
 function RankingMontanaRutaTab() {
+  const uid = useId()
   const { data, isLoading } = useRankingMontanaRuta(10)
 
   const { data: montanasSinSalidas, isLoading: loadingMontanasSin } =
@@ -1869,9 +1873,9 @@ function RankingMontanaRutaTab() {
 
         <div className="grid gap-3 sm:grid-cols-3 mb-4">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Tipo</label>
+            <label htmlFor={`${uid}-tipo`} className="text-xs font-medium text-muted-foreground">Tipo</label>
             <Select value={busquedaTipo} onValueChange={(v) => setBusquedaTipo(v as typeof busquedaTipo)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-tipo`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="ambos">Ambos</SelectItem>
                 <SelectItem value="montana">Montañas</SelectItem>
@@ -1881,8 +1885,9 @@ function RankingMontanaRutaTab() {
           </div>
 
           <div className="space-y-1 sm:col-span-2">
-            <label className="text-xs font-medium text-muted-foreground">Nombre</label>
+            <label htmlFor={`${uid}-nombre`} className="text-xs font-medium text-muted-foreground">Nombre</label>
             <Input
+              id={`${uid}-nombre`}
               placeholder="Buscar por nombre..."
               value={busquedaQ}
               onChange={(e) => setBusquedaQ(e.target.value)}

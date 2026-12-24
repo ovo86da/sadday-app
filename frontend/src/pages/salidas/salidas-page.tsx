@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useSalidasList, useSalidaLookups, useDeleteSalida, useCancelarSalida } from "@/hooks/use-salidas"
 import { useAuthStore } from "@/stores/auth-store"
 import { useMountainsList } from "@/hooks/use-mountains"
@@ -67,6 +67,7 @@ type StaffTab = "todas" | "proximas" | "anteriores" | "mis-salidas"
 // ─── Tabla "Todas las salidas" ────────────────────────────────────────────────
 
 function TodasLasSalidasTab({ canEdit, canDelete }: { canEdit: boolean; canDelete: boolean }) {
+  const uid = useId()
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState("")
   const [searchDebounced, setSearchDebounced] = useState("")
@@ -266,8 +267,9 @@ function TodasLasSalidasTab({ canEdit, canDelete }: { canEdit: boolean; canDelet
               {/* Rango de fechas */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Fecha desde</Label>
+                  <Label htmlFor={`${uid}-fechaDesde`} className="text-xs text-muted-foreground">Fecha desde</Label>
                   <Input
+                    id={`${uid}-fechaDesde`}
                     type="date"
                     value={advanced.fechaDesde}
                     max={advanced.fechaHasta || undefined}
@@ -275,8 +277,9 @@ function TodasLasSalidasTab({ canEdit, canDelete }: { canEdit: boolean; canDelet
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Fecha hasta</Label>
+                  <Label htmlFor={`${uid}-fechaHasta`} className="text-xs text-muted-foreground">Fecha hasta</Label>
                   <Input
+                    id={`${uid}-fechaHasta`}
                     type="date"
                     value={advanced.fechaHasta}
                     min={advanced.fechaDesde || undefined}
@@ -287,12 +290,12 @@ function TodasLasSalidasTab({ canEdit, canDelete }: { canEdit: boolean; canDelet
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 {/* Nivel mínimo */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Nivel mínimo requerido</Label>
+                  <Label htmlFor={`${uid}-nivelMinimoRequerido`} className="text-xs text-muted-foreground">Nivel mínimo requerido</Label>
                   <Select
                     value={advanced.nivelMinimoId}
                     onValueChange={(v) => setAdv("nivelMinimoId", v === "all" ? "" : v)}
                   >
-                    <SelectTrigger><SelectValue placeholder="Cualquier nivel" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-nivelMinimoRequerido`}><SelectValue placeholder="Cualquier nivel" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Cualquier nivel</SelectItem>
                       {socioLookups?.clasificaciones.map((c) => (
@@ -304,12 +307,12 @@ function TodasLasSalidasTab({ canEdit, canDelete }: { canEdit: boolean; canDelet
 
                 {/* Montaña */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Montaña</Label>
+                  <Label htmlFor={`${uid}-montana`} className="text-xs text-muted-foreground">Montaña</Label>
                   <Select
                     value={advanced.montanaId}
                     onValueChange={(v) => setAdv("montanaId", v === "all" ? "" : v)}
                   >
-                    <SelectTrigger><SelectValue placeholder="Todas las montañas" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-montana`}><SelectValue placeholder="Todas las montañas" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Todas las montañas</SelectItem>
                       {mountainsPage?.content.map((m) => (
@@ -321,13 +324,13 @@ function TodasLasSalidasTab({ canEdit, canDelete }: { canEdit: boolean; canDelet
 
                 {/* Ruta — habilitada solo si hay tipo o montaña */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Ruta</Label>
+                  <Label htmlFor={`${uid}-ruta`} className="text-xs text-muted-foreground">Ruta</Label>
                   <Select
                     value={advanced.rutaId}
                     onValueChange={(v) => setAdv("rutaId", v === "all" ? "" : v)}
                     disabled={!actividadFilter && !advanced.montanaId}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id={`${uid}-ruta`}>
                       <SelectValue placeholder={
                         !actividadFilter && !advanced.montanaId
                           ? "Selecciona tipo o montaña"

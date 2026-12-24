@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog"
@@ -28,6 +28,7 @@ interface RowState {
 }
 
 export function AccesoNivelDialog({ open, onClose }: Props) {
+  const uid = useId()
   const { data: niveles, isLoading: loadingNiveles } = useAccesoPorNivel()
   const { data: lookups, isLoading: loadingLookups } = useMountainLookups()
   const updateMutation = useSolicitarCambioUmbral()
@@ -152,12 +153,12 @@ export function AccesoNivelDialog({ open, onClose }: Props) {
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {/* IFAS */}
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-muted-foreground">IFAS (alpina)</label>
+                      <label htmlFor={`${uid}-${nivel.nivelSocioId}-maxIfasId`} className="text-xs font-medium text-muted-foreground">IFAS (alpina)</label>
                       <Select
                         value={getValue(nivel, "maxIfasId")}
                         onValueChange={(v) => handleChange(nivel.nivelSocioId, nivel, "maxIfasId", v)}
                       >
-                        <SelectTrigger className="h-8 text-sm">
+                        <SelectTrigger id={`${uid}-${nivel.nivelSocioId}-maxIfasId`} className="h-8 text-sm">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -172,12 +173,12 @@ export function AccesoNivelDialog({ open, onClose }: Props) {
 
                     {/* Roca */}
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-muted-foreground">Roca (UIAA)</label>
+                      <label htmlFor={`${uid}-${nivel.nivelSocioId}-maxRocaId`} className="text-xs font-medium text-muted-foreground">Roca (UIAA)</label>
                       <Select
                         value={getValue(nivel, "maxRocaId")}
                         onValueChange={(v) => handleChange(nivel.nivelSocioId, nivel, "maxRocaId", v)}
                       >
-                        <SelectTrigger className="h-8 text-sm">
+                        <SelectTrigger id={`${uid}-${nivel.nivelSocioId}-maxRocaId`} className="h-8 text-sm">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -192,12 +193,12 @@ export function AccesoNivelDialog({ open, onClose }: Props) {
 
                     {/* Hielo */}
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-muted-foreground">Hielo</label>
+                      <label htmlFor={`${uid}-${nivel.nivelSocioId}-maxHieloId`} className="text-xs font-medium text-muted-foreground">Hielo</label>
                       <Select
                         value={getValue(nivel, "maxHieloId")}
                         onValueChange={(v) => handleChange(nivel.nivelSocioId, nivel, "maxHieloId", v)}
                       >
-                        <SelectTrigger className="h-8 text-sm">
+                        <SelectTrigger id={`${uid}-${nivel.nivelSocioId}-maxHieloId`} className="h-8 text-sm">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -212,12 +213,12 @@ export function AccesoNivelDialog({ open, onClose }: Props) {
 
                     {/* Compromiso */}
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-muted-foreground">Compromiso</label>
+                      <label htmlFor={`${uid}-${nivel.nivelSocioId}-maxCompromisoId`} className="text-xs font-medium text-muted-foreground">Compromiso</label>
                       <Select
                         value={getValue(nivel, "maxCompromisoId")}
                         onValueChange={(v) => handleChange(nivel.nivelSocioId, nivel, "maxCompromisoId", v)}
                       >
-                        <SelectTrigger className="h-8 text-sm">
+                        <SelectTrigger id={`${uid}-${nivel.nivelSocioId}-maxCompromisoId`} className="h-8 text-sm">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -232,12 +233,12 @@ export function AccesoNivelDialog({ open, onClose }: Props) {
 
                     {/* Yosemite */}
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-muted-foreground">Yosemite</label>
+                      <label htmlFor={`${uid}-${nivel.nivelSocioId}-maxYosemiteId`} className="text-xs font-medium text-muted-foreground">Yosemite</label>
                       <Select
                         value={getValue(nivel, "maxYosemiteId")}
                         onValueChange={(v) => handleChange(nivel.nivelSocioId, nivel, "maxYosemiteId", v)}
                       >
-                        <SelectTrigger className="h-8 text-sm">
+                        <SelectTrigger id={`${uid}-${nivel.nivelSocioId}-maxYosemiteId`} className="h-8 text-sm">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -252,12 +253,12 @@ export function AccesoNivelDialog({ open, onClose }: Props) {
 
                     {/* Sadday Nivel Técnico */}
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-muted-foreground">Sadday Nivel Técnico</label>
+                      <label htmlFor={`${uid}-${nivel.nivelSocioId}-maxSaddayTecnicoId`} className="text-xs font-medium text-muted-foreground">Sadday Nivel Técnico</label>
                       <Select
                         value={getValue(nivel, "maxSaddayTecnicoId")}
                         onValueChange={(v) => handleChange(nivel.nivelSocioId, nivel, "maxSaddayTecnicoId", v)}
                       >
-                        <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-${nivel.nivelSocioId}-maxSaddayTecnicoId`} className="h-8 text-sm"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {lookups.saddayRiesgos.map((s) => (
                             <SelectItem key={s.id} value={s.id}>{s.escala}</SelectItem>
@@ -268,12 +269,12 @@ export function AccesoNivelDialog({ open, onClose }: Props) {
 
                     {/* Sadday Nivel Físico */}
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-muted-foreground">Sadday Nivel Físico</label>
+                      <label htmlFor={`${uid}-${nivel.nivelSocioId}-maxSaddayFisicoId`} className="text-xs font-medium text-muted-foreground">Sadday Nivel Físico</label>
                       <Select
                         value={getValue(nivel, "maxSaddayFisicoId")}
                         onValueChange={(v) => handleChange(nivel.nivelSocioId, nivel, "maxSaddayFisicoId", v)}
                       >
-                        <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-${nivel.nivelSocioId}-maxSaddayFisicoId`} className="h-8 text-sm"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {lookups.saddayRiesgos.map((s) => (
                             <SelectItem key={s.id} value={s.id}>{s.escala}</SelectItem>

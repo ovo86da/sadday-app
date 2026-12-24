@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useAuditoria, useSecurityEvents } from "@/hooks/use-admin"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -116,6 +116,7 @@ interface Filters {
 }
 
 export function AuditoriaTab() {
+  const uid = useId()
   const [page, setPage] = useState(0)
 
   // Campos del formulario (pendientes de aplicar)
@@ -175,8 +176,9 @@ export function AuditoriaTab() {
         <div className="p-5 space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Usuario</label>
+            <label htmlFor={`${uid}-usuario`} className="text-xs font-medium text-muted-foreground mb-1 block">Usuario</label>
             <Input
+              id={`${uid}-usuario`}
               placeholder="username..."
               value={actorUsername}
               onChange={(e) => setActorUsername(e.target.value)}
@@ -184,12 +186,12 @@ export function AuditoriaTab() {
             />
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Acción</label>
+            <label htmlFor={`${uid}-accion`} className="text-xs font-medium text-muted-foreground mb-1 block">Acción</label>
             <Select
               value={accion || "_all"}
               onValueChange={(v) => setAccion(v === "_all" ? "" : v)}
             >
-              <SelectTrigger>
+              <SelectTrigger id={`${uid}-accion`}>
                 <SelectValue placeholder="Todas las acciones" />
               </SelectTrigger>
               <SelectContent>
@@ -201,7 +203,7 @@ export function AuditoriaTab() {
             </Select>
           </div>
           <div className="sm:col-span-2 lg:col-span-3 xl:col-span-4">
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Omitir acciones</label>
+            <label htmlFor={`${uid}-omitirAcciones`} className="text-xs font-medium text-muted-foreground mb-1 block">Omitir acciones</label>
             <div className="flex flex-wrap items-center gap-2">
               <Select
                 value="_add"
@@ -210,7 +212,7 @@ export function AuditoriaTab() {
                     setOmitirAcciones((prev) => [...prev, v])
                 }}
               >
-                <SelectTrigger className="w-52">
+                <SelectTrigger id={`${uid}-omitirAcciones`} className="w-52">
                   <SelectValue placeholder="+ Agregar acción a omitir" />
                 </SelectTrigger>
                 <SelectContent>
@@ -239,9 +241,9 @@ export function AuditoriaTab() {
             </div>
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Resultado</label>
+            <label htmlFor={`${uid}-resultado`} className="text-xs font-medium text-muted-foreground mb-1 block">Resultado</label>
             <Select value={resultado} onValueChange={(v) => setResultado(v === "all" ? "" : v)}>
-              <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-resultado`}><SelectValue placeholder="Todos" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos</SelectItem>
                 <SelectItem value="SUCCESS">Exitoso</SelectItem>
@@ -251,8 +253,9 @@ export function AuditoriaTab() {
             </Select>
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Entidad</label>
+            <label htmlFor={`${uid}-entidad`} className="text-xs font-medium text-muted-foreground mb-1 block">Entidad</label>
             <Input
+              id={`${uid}-entidad`}
               placeholder="rutas, socios..."
               value={entidadAfectada}
               onChange={(e) => setEntidadAfectada(e.target.value)}
@@ -260,8 +263,9 @@ export function AuditoriaTab() {
             />
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">ID de entidad</label>
+            <label htmlFor={`${uid}-idDeEntidad`} className="text-xs font-medium text-muted-foreground mb-1 block">ID de entidad</label>
             <Input
+              id={`${uid}-idDeEntidad`}
               placeholder="UUID o número..."
               value={entidadId}
               onChange={(e) => setEntidadId(e.target.value)}
@@ -269,12 +273,12 @@ export function AuditoriaTab() {
             />
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Desde</label>
-            <Input type="date" value={fechaDesde} onChange={(e) => setFechaDesde(e.target.value)} />
+            <label htmlFor={`${uid}-desde`} className="text-xs font-medium text-muted-foreground mb-1 block">Desde</label>
+            <Input id={`${uid}-desde`} type="date" value={fechaDesde} onChange={(e) => setFechaDesde(e.target.value)} />
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Hasta</label>
-            <Input type="date" value={fechaHasta} onChange={(e) => setFechaHasta(e.target.value)} />
+            <label htmlFor={`${uid}-hasta`} className="text-xs font-medium text-muted-foreground mb-1 block">Hasta</label>
+            <Input id={`${uid}-hasta`} type="date" value={fechaHasta} onChange={(e) => setFechaHasta(e.target.value)} />
           </div>
         </div>
         <div className="flex gap-2">
@@ -417,6 +421,7 @@ interface SecurityFilters {
 }
 
 export function SecurityTab() {
+  const uid = useId()
   const [page, setPage] = useState(0)
 
   const [username, setUsername]     = useState("")
@@ -467,8 +472,9 @@ export function SecurityTab() {
         <div className="p-5 space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Usuario</label>
+            <label htmlFor={`${uid}-usuario`} className="text-xs font-medium text-muted-foreground mb-1 block">Usuario</label>
             <Input
+              id={`${uid}-usuario`}
               placeholder="username..."
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -476,9 +482,9 @@ export function SecurityTab() {
             />
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Tipo de evento</label>
+            <label htmlFor={`${uid}-tipoDeEvento`} className="text-xs font-medium text-muted-foreground mb-1 block">Tipo de evento</label>
             <Select value={eventType || "_all"} onValueChange={(v) => setEventType(v === "_all" ? "" : v)}>
-              <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-tipoDeEvento`}><SelectValue placeholder="Todos" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="_all">Todos</SelectItem>
                 {SECURITY_EVENT_TYPES.map((t) => (
@@ -488,8 +494,9 @@ export function SecurityTab() {
             </Select>
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">IP</label>
+            <label htmlFor={`${uid}-ip`} className="text-xs font-medium text-muted-foreground mb-1 block">IP</label>
             <Input
+              id={`${uid}-ip`}
               placeholder="192.168..."
               value={ipAddress}
               onChange={(e) => setIpAddress(e.target.value)}
@@ -497,12 +504,12 @@ export function SecurityTab() {
             />
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Desde</label>
-            <Input type="date" value={fechaDesde} onChange={(e) => setFechaDesde(e.target.value)} />
+            <label htmlFor={`${uid}-desde`} className="text-xs font-medium text-muted-foreground mb-1 block">Desde</label>
+            <Input id={`${uid}-desde`} type="date" value={fechaDesde} onChange={(e) => setFechaDesde(e.target.value)} />
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Hasta</label>
-            <Input type="date" value={fechaHasta} onChange={(e) => setFechaHasta(e.target.value)} />
+            <label htmlFor={`${uid}-hasta`} className="text-xs font-medium text-muted-foreground mb-1 block">Hasta</label>
+            <Input id={`${uid}-hasta`} type="date" value={fechaHasta} onChange={(e) => setFechaHasta(e.target.value)} />
           </div>
         </div>
         <div className="flex gap-2">

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog"
@@ -36,6 +36,7 @@ const ESTADO_INSCRIPCION_VARIANT: Record<string, "default" | "secondary" | "dest
 }
 
 export function SocioDetailDialog({ open, onClose, socioId }: Props) {
+  const uid = useId()
   const user = useAuthStore((s) => s.user)
   const isAdminOrSecretaria = ["ADMIN", "SECRETARIA"].includes(user?.rol?.toUpperCase() ?? "")
   const canEditNivel = ["ADMIN", "SECRETARIA", "DIRECTIVO"].includes(user?.rol?.toUpperCase() ?? "")
@@ -393,8 +394,9 @@ export function SocioDetailDialog({ open, onClose, socioId }: Props) {
                           <h4 className="text-sm font-semibold text-foreground">Nuevo registro</h4>
                           <div className="grid gap-3 sm:grid-cols-3">
                             <div className="space-y-1">
-                              <Label className="text-xs">Valor ($)</Label>
+                              <Label htmlFor={`${uid}-valor`} className="text-xs">Valor ($)</Label>
                               <Input
+                                id={`${uid}-valor`}
                                 type="number"
                                 min="0.01"
                                 step="0.01"
@@ -404,16 +406,18 @@ export function SocioDetailDialog({ open, onClose, socioId }: Props) {
                               />
                             </div>
                             <div className="space-y-1">
-                              <Label className="text-xs">Fecha</Label>
+                              <Label htmlFor={`${uid}-fecha`} className="text-xs">Fecha</Label>
                               <Input
+                                id={`${uid}-fecha`}
                                 type="date"
                                 value={formData.fecha}
                                 onChange={(e) => setFormData((f) => ({ ...f, fecha: e.target.value }))}
                               />
                             </div>
                             <div className="space-y-1">
-                              <Label className="text-xs">Estado</Label>
+                              <Label htmlFor={`${uid}-estado`} className="text-xs">Estado</Label>
                               <select
+                                id={`${uid}-estado`}
                                 value={formData.estado}
                                 onChange={(e) => setFormData((f) => ({ ...f, estado: e.target.value as "PAGADO" | "PENDIENTE" }))}
                                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -811,8 +815,9 @@ export function SocioDetailDialog({ open, onClose, socioId }: Props) {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Motivo de baja <span className="text-destructive">*</span></label>
+              <label htmlFor={`${uid}-motivoDeBaja`} className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Motivo de baja <span className="text-destructive">*</span></label>
               <textarea
+                id={`${uid}-motivoDeBaja`}
                 value={retireReason}
                 onChange={(e) => setRetireReason(e.target.value)}
                 rows={2}
@@ -822,10 +827,11 @@ export function SocioDetailDialog({ open, onClose, socioId }: Props) {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <label htmlFor={`${uid}-escribeExactamente`} className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Escribe exactamente: <code className="bg-muted px-1 py-0.5 rounded text-foreground">Si, deseo eliminar al socio {socio.nombre} {socio.apellido}</code>
               </label>
               <input
+                id={`${uid}-escribeExactamente`}
                 type="text"
                 value={retireConfirmText}
                 onChange={(e) => setRetireConfirmText(e.target.value)}
