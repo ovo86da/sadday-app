@@ -43,7 +43,8 @@ push/PR
   │                                 código Java, Spring, JavaScript y React.
   │                                 Resultados visibles en Security > Code Scanning
   │
-  └── build-mcp ─────────────────── Type check, npm audit y build del servidor MCP (TypeScript)
+  └── build-mcp ─────────────────── Type check, npm audit, build y bundle del servidor MCP;
+                                    comprueba que el bundle arranca
 ```
 
 **Secrets requeridos:** `SONAR_TOKEN`, `SEMGREP_APP_TOKEN` (opcional).
@@ -124,6 +125,8 @@ En producción siempre se hace `docker pull` por **digest** (hash exacto de la i
 
 **Se activa:** manualmente desde GitHub → Actions → *MCP — Release Binaries* → *Run workflow*, ingresando el número de versión (ej: `1.0.0`).
 
+**Ensayo:** con la casilla `dry_run` construye y prueba los cuatro binarios sin publicar nada. Úsalo para verificar un cambio desde su rama: `gh workflow run release-mcp.yml --ref <rama> -f version=0.0.0 -f dry_run=true`. Sin `dry_run`, el workflow publica una release real aunque se lance desde una rama.
+
 **Quién lo ejecuta:** cualquier miembro con acceso al repositorio que tenga permisos de Actions.
 
 ### Flujo
@@ -135,7 +138,8 @@ Trigger manual (versión: "1.0.0")
   ├── npm audit --audit-level=high   ← bloquea si hay CVEs high/critical
   ├── npm run build (tsc)            ← type check
   ├── esbuild bundle → dist/bundle.cjs  ← empaqueta todo en un único archivo CJS
-  ├── @yao-pkg/pkg → bin/            ← genera 4 binarios ejecutables
+  ├── @yao-pkg/pkg → bin/            ← genera 4 binarios ejecutables (en macOS, para poder firmarlos)
+  ├── smoke                          ← arranca cada binario en su sistema operativo
   └── GitHub Release mcp-v1.0.0     ← publica los binarios como assets descargables
 ```
 
@@ -148,7 +152,7 @@ Trigger manual (versión: "1.0.0")
 | `sadday-mcp-v1.0.0-win-x64.exe` | Windows 64-bit |
 | `sadday-mcp-v1.0.0-linux-x64` | Linux 64-bit |
 
-Cada binario pesa ~85 MB — incluye el runtime de Node.js 20 embebido. El usuario descarga uno solo y no necesita tener Node.js instalado.
+Cada binario pesa ~55–75 MB — incluye el runtime de Node.js 22 embebido. El usuario descarga uno solo y no necesita tener Node.js instalado.
 
 ### ¿Por qué no se ejecuta automáticamente en cada push?
 
@@ -156,7 +160,7 @@ Las releases del MCP son un artefacto que los usuarios descargan manualmente. No
 
 ### Permiso requerido en el workflow
 
-El job requiere `permissions: contents: write` para poder crear el Release y subir los assets. GitHub lo otorga automáticamente al `GITHUB_TOKEN` dentro del workflow.
+El job `release` requiere `permissions: contents: write` para poder crear el Release y subir los assets. GitHub lo otorga automáticamente al `GITHUB_TOKEN` dentro del workflow.
 
 ---
 
