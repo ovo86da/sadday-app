@@ -25,12 +25,15 @@ export function InformePendienteGuard({ children }: Props) {
 
   const { data: pendientes, isLoading, refetch } = useInformesPendientesJefe(isAuthenticated)
 
+  // Limpiar error de sesión al re-autenticarse
+  const [autenticadoPrevio, setAutenticadoPrevio] = useState(isAuthenticated)
+  if (isAuthenticated !== autenticadoPrevio) {
+    setAutenticadoPrevio(isAuthenticated)
+    if (isAuthenticated) setSessionError(false)
+  }
+
   useEffect(() => {
-    if (isAuthenticated) {
-      refetch()
-      // Limpiar error de sesión al re-autenticarse
-      setSessionError(false)
-    }
+    if (isAuthenticated) refetch()
   }, [isAuthenticated, refetch])
 
   const primero   = pendientes?.[0] ?? null
