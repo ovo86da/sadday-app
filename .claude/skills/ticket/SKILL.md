@@ -1,7 +1,7 @@
 ---
 name: ticket
 description: Crea un ticket en GitHub Issues con el formato del proyecto —tipo, criterios de aceptación, E2E, etiquetas, y si es de alto impacto— a partir de lo que se haya hablado en el chat. Usar cuando surja algo para hacer más tarde (una funcionalidad, un bug, deuda técnica) o cuando el usuario pida apuntarlo. Acepta como argumento una descripción breve.
-allowed-tools: Bash(gh issue *) Bash(gh label list *) Read Grep
+allowed-tools: Bash(gh issue *) Bash(gh label list *) Bash(./scripts/board.sh *) Read Grep
 arguments: [descripcion]
 ---
 
@@ -77,6 +77,15 @@ FR-0XX (to be written once decisions are made)
 - …
 EOF
 ```
+
+## Ponerlo en el tablero
+
+```bash
+./scripts/board.sh <N> "Ready"            # o "Needs decision"
+```
+
+El tablero tiene una regla que añade los issues solo, pero tarda y los deja en
+«Needs decision»; el script lo añade ya en su columna y comprueba que quedó ahí.
 
 ## Después
 
