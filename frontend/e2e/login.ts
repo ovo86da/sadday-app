@@ -28,10 +28,27 @@ dotenv.config({ path: path.resolve(e2eDir, "../.env.e2e"), quiet: true })
  */
 export async function entrar(page: Page, usuario: string, clave: string) {
   await page.goto("/login")
+  await enviarCredenciales(page, usuario, clave)
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 15_000 })
+}
+
+/** Rellena y envía el formulario de /login, sin navegar ni comprobar el resultado. */
+export async function enviarCredenciales(page: Page, usuario: string, clave: string) {
   await page.getByLabel(/usuario/i).fill(usuario)
   await page.getByLabel(/contraseña/i).fill(clave)
   await page.getByRole("button", { name: /iniciar sesión/i }).click()
-  await expect(page).not.toHaveURL(/\/login/, { timeout: 15_000 })
+}
+
+/**
+ * Va a una sección por el menú lateral, sin recargar la página.
+ *
+ * Cada `goto` o `reload` renueva la sesión en /auth/refresh, que admite 60
+ * seguidas y luego una por segundo. Dos pasadas de la suite con un `goto` por
+ * test lo agotan, y el síntoma es una página que no carga. Se recarga solo
+ * cuando el test necesita datos que la caché de la página no tiene.
+ */
+export async function irPorMenu(page: Page, seccion: string) {
+  await page.locator("aside").getByRole("link", { name: seccion, exact: true }).click()
 }
 
 /** Entra como el socio de pruebas, leyendo las credenciales de .env.e2e. */

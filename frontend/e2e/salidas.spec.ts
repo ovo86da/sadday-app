@@ -18,6 +18,7 @@
 
 import { test, expect, type Page } from "@playwright/test"
 import { entrarComoSocio } from "./login"
+import { inscribirseEn, tarjetaDe } from "./tarjetas"
 import {
   apiComoAdmin, apiComoSocio, completarPerfilParaInscribirse, crearSalida, retirarSalida, SELLO, type Api,
 } from "./api"
@@ -84,31 +85,6 @@ test.afterAll(async () => {
   await api?.raw.dispose()
 })
 
-/** Filtra por nombre y devuelve la tarjeta de esa salida. */
-async function tarjetaDe(nombre: string) {
-  const buscador = page.getByPlaceholder(/buscar salidas/i)
-  await buscador.fill(nombre)
-  await page.getByRole("button", { name: /^buscar$/i }).click()
-
-  // La tarjeta es el <div> con borde redondeado mas cercano al titulo. Se
-  // acota a ella porque el listado puede traer otras salidas con su propio
-  // boton "Inscribirse", y pulsar "el primero" inscribia en cualquiera.
-  const titulo = page.getByRole("heading", { level: 3, name: nombre })
-  await expect(titulo).toBeVisible({ timeout: 8_000 })
-  return titulo.locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]")
-}
-
-/** Pulsa "Inscribirse" en la tarjeta y devuelve el estado que asigno el backend. */
-async function inscribirseEn(salida: { nombre: string; id: string }): Promise<string> {
-  const tarjeta = await tarjetaDe(salida.nombre)
-  const alta = page.waitForResponse(
-    (r) => r.url().includes(`/salidas/${salida.id}/inscripciones`) && r.request().method() === "POST")
-  await tarjeta.getByRole("button", { name: /^inscribirse$/i }).click()
-  const respuesta = await alta
-  expect(respuesta.status(), `alta de inscripcion: ${await respuesta.text()}`).toBe(201)
-  return (await respuesta.json()).data.estadoInscripcion
-}
-
 test.beforeEach(async () => {
 
   await page.goto("/salidas")
@@ -125,7 +101,7 @@ test("socio ve listado de salidas planificadas", async () => {
   // Antes esto contaba `.rounded-xl.border` y afirmaba `>= 0`, que no puede
   // fallar. Ahora hay una salida planificada conocida y tiene que salir, con
   // sus datos y la opcion de inscribirse.
-  const tarjeta = await tarjetaDe(CON_RUTA.nombre)
+  const tarjeta = await tarjetaDe(page, CON_RUTA.nombre)
   await expect(tarjeta.getByText(/encuentro: 05:00/i)).toBeVisible()
   await expect(tarjeta.getByRole("button", { name: /^inscribirse$/i })).toBeEnabled()
 })
@@ -151,17 +127,17 @@ test("inscribirse en salida disponible y verificar estado", async () => {
   // el backend lo deja PENDIENTE_APROBACION ("sin comprobar"); con nivel
   // suficiente seria INSCRITO. Las dos son altas validas y cada una tiene su
   // boton en la tarjeta: se comprueba el que corresponde al estado real.
-  const estado = await inscribirseEn(CON_RUTA)
+  const estado = await inscribirseEn(page, CON_RUTA)
   expect(["INSCRITO", "PENDIENTE_APROBACION"]).toContain(estado)
 
-  const tarjeta = await tarjetaDe(CON_RUTA.nombre)
+  const tarjeta = await tarjetaDe(page, CON_RUTA.nombre)
   await expect(tarjeta.getByRole("button", { name: /cancelar inscripci[oó]n/i }))
     .toBeVisible({ timeout: 8_000 })
 
   // Y persiste: tras recargar, la tarjeta ya no ofrece inscribirse. Esto sale
   // del historial del socio en el backend, no del estado local de la pagina.
   await page.reload()
-  const recargada = await tarjetaDe(CON_RUTA.nombre)
+  const recargada = await tarjetaDe(page, CON_RUTA.nombre)
   const cancelar = estado === "INSCRITO" ? /cancelar inscripci[oó]n/i : /cancelar solicitud/i
   await expect(recargada.getByRole("button", { name: cancelar })).toBeVisible({ timeout: 8_000 })
   await expect(recargada.getByRole("button", { name: /^inscribirse$/i })).toHaveCount(0)
@@ -173,10 +149,10 @@ test("inscribirse en salida disponible y verificar estado", async () => {
 // interno con la ruta; tras recargar volvia a ofrecer "Inscribirse" y el socio
 // no podia cancelar. Este test lo vigila.
 test("inscripcion en salida sin ruta persiste tras recargar", async () => {
-  await inscribirseEn(SIN_RUTA)
+  await inscribirseEn(page, SIN_RUTA)
 
   await page.reload()
-  const recargada = await tarjetaDe(SIN_RUTA.nombre)
+  const recargada = await tarjetaDe(page, SIN_RUTA.nombre)
   await expect(recargada.getByRole("button", { name: /^inscribirse$/i })).toHaveCount(0, { timeout: 5_000 })
 })
 
