@@ -8,6 +8,9 @@
  *     registro completado con el enlace → aparece en el listado
  *   - Editar el telefono de ese socio y que el cambio persista
  *   - Eliminar ese socio
+ *   - Etiquetas accesibles de los formularios de socio (invitar y editar) y de
+ *     crear salida. Este ultimo esta aqui porque lo abre un admin y
+ *     salidas.spec.ts corre como socio: asi reutiliza esta sesion.
  *
  * La aplicacion no tiene alta directa de socios: "Invitar socio" envia un
  * correo con un enlace y el socio no existe en la base hasta que la persona
@@ -86,16 +89,44 @@ test.afterAll(async () => {
 })
 
 /**
- * El campo de texto que sigue a la etiqueta `etiqueta` dentro de `contenedor`.
- *
- * No es `getByLabel` porque el formulario de socio no asocia sus <label> con
- * sus <input> (ver el test "los campos del formulario de socio tienen etiqueta
- * accesible", mas abajo): `getByLabel` no encuentra ninguno. Cuando se arregle,
- * esto deberia volver a ser `contenedor.getByLabel(etiqueta)`.
+ * Comprueba que cada etiqueta lleva a un unico campo propio dentro de
+ * `contenedor`, y que pulsarla lo enfoca.
  */
-function campo(contenedor: Locator, etiqueta: RegExp): Locator {
-  return contenedor.locator("label").filter({ hasText: etiqueta })
-    .locator("xpath=following-sibling::input[1]")
+async function comprobarCampos(contenedor: Locator, etiquetas: string[]) {
+  for (const etiqueta of etiquetas) {
+    await test.step(`campo "${etiqueta}"`, async () => {
+      const input = contenedor.getByLabel(etiqueta, { exact: true })
+      await expect(input).toHaveCount(1)
+      await expect(input).toBeVisible()
+      // El dialogo enfoca solo su primer campo al abrirse: sin quitar antes el
+      // foco, pulsar esa etiqueta no probaria nada.
+      await input.blur()
+      await expect(input).not.toBeFocused()
+      await contenedor.getByText(etiqueta, { exact: true }).click()
+      await expect(input).toBeFocused()
+    })
+  }
+  await comprobarDistintos(contenedor, etiquetas)
+}
+
+/** Igual para los desplegables, sin pulsar la etiqueta: eso los abriria. */
+async function comprobarDesplegables(contenedor: Locator, etiquetas: string[]) {
+  for (const etiqueta of etiquetas) {
+    await test.step(`desplegable "${etiqueta}"`, async () => {
+      const desplegable = contenedor.getByLabel(etiqueta, { exact: true })
+      await expect(desplegable).toHaveCount(1)
+      await expect(desplegable).toBeVisible()
+      await expect(desplegable).toHaveRole("combobox")
+    })
+  }
+  await comprobarDistintos(contenedor, etiquetas)
+}
+
+/** Dos etiquetas con el mismo `htmlFor` resolverian las dos al mismo campo. */
+async function comprobarDistintos(contenedor: Locator, etiquetas: string[]) {
+  const ids = await Promise.all(
+    etiquetas.map((e) => contenedor.getByLabel(e, { exact: true }).getAttribute("id")))
+  expect(new Set(ids).size, `ids de los campos: ${ids.join(", ")}`).toBe(etiquetas.length)
 }
 
 /** Busca por apellido y devuelve la fila del socio de test. */
@@ -146,29 +177,12 @@ test("búsqueda filtra resultados", async () => {
 
 // ─── Accesibilidad del formulario ─────────────────────────────────────────────
 
-// FALLO DE LA APLICACION, no del test. Marcado con `test.fail`: se ejecuta en
-// cada pasada y Playwright lo da por bueno mientras falle; cuando se arregle
-// pasara a rojo ("expected to fail, but passed") y habra que quitar la marca y
-// volver a usar `getByLabel` en el helper `campo`.
-//
-// En frontend/src/pages/socios/socio-form-dialog.tsx, el componente `Field`
-// (al final del fichero) pinta `<Label>{label}</Label>` y debajo `<Input …/>`
-// sin `htmlFor` ni `id`. Ninguna etiqueta queda asociada a su campo:
-//   - Nombre, Apellido, Direccion y las fechas no tienen nombre accesible;
-//   - los tres "Telefono" del modo edicion (el del socio y los de los dos
-//     contactos de emergencia) se anuncian igual, con su placeholder
-//     "Ej: 0991234567".
-// Un lector de pantalla no puede rellenar este formulario con fiabilidad.
 test("los campos del formulario de socio tienen etiqueta accesible", async () => {
-  test.fail(true, "Fallo conocido de la aplicacion: Field de socio-form-dialog.tsx no asocia <label> e <input>")
-
   await page.getByRole("button", { name: /invitar socio/i }).click()
   const dialog = page.getByRole("dialog", { name: /invitar nuevo socio/i })
   await expect(dialog).toBeVisible({ timeout: 5_000 })
 
-  await expect(dialog.getByLabel(/cédula/i)).toBeVisible({ timeout: 2_000 })
-  await expect(dialog.getByLabel(/correo/i)).toBeVisible({ timeout: 2_000 })
-  await expect(dialog.getByLabel(/teléfono/i)).toBeVisible({ timeout: 2_000 })
+  await comprobarCampos(dialog, ["Cédula *", "Correo electrónico *", "Teléfono"])
 })
 
 // ─── Alta: invitar → registrarse → aparece ────────────────────────────────────
@@ -179,9 +193,9 @@ test("crear socio nuevo → aparece en listado", async () => {
   const dialog = page.getByRole("dialog", { name: /invitar nuevo socio/i })
   await expect(dialog).toBeVisible({ timeout: 5_000 })
 
-  await campo(dialog, /^cédula/i).fill(SOCIO_TEST.cedula)
-  await campo(dialog, /^correo/i).fill(SOCIO_TEST.correo)
-  await campo(dialog, /^teléfono/i).fill(SOCIO_TEST.telefono)
+  await dialog.getByLabel(/^cédula/i).fill(SOCIO_TEST.cedula)
+  await dialog.getByLabel(/^correo/i).fill(SOCIO_TEST.correo)
+  await dialog.getByLabel(/^teléfono/i).fill(SOCIO_TEST.telefono)
 
   const invitacion = page.waitForResponse(
     (r) => /\/v1\/socios$/.test(new URL(r.url()).pathname) && r.request().method() === "POST")
@@ -222,6 +236,39 @@ test("crear socio nuevo → aparece en listado", async () => {
 
 // ─── Editar socio ─────────────────────────────────────────────────────────────
 
+test("los campos del formulario de editar socio tienen etiqueta accesible", async () => {
+  const row = await filaDelSocio()
+  await expect(row).toHaveCount(1, { timeout: 8_000 })
+  await row.getByRole("button", { name: /^editar$/i }).click()
+  const dialog = page.getByRole("dialog", { name: /editar socio/i })
+  await expect(dialog).toBeVisible({ timeout: 5_000 })
+
+  const grupo = (nombre: string) => dialog.getByRole("group", { name: nombre, exact: true })
+  const personales = grupo("Datos Personales")
+  // Esperar al detalle: hasta entonces el formulario esta vacio.
+  await expect(personales.getByLabel("Nombre *", { exact: true }))
+    .toHaveValue(SOCIO_TEST.nombre, { timeout: 8_000 })
+
+  await comprobarCampos(personales, [
+    "Nombre *", "Apellido *", "Cédula *", "Correo *", "Teléfono", "Dirección",
+    "Fecha de nacimiento *", "Fecha de ingreso", "Fecha de salida",
+  ])
+  await comprobarDesplegables(personales, ["Tipo de sangre"])
+
+  // Los dos contactos repiten etiquetas entre si y con los datos personales:
+  // cada una tiene que llevar al campo de su propio grupo.
+  for (const contacto of ["Contacto de emergencia 1", "Contacto de emergencia 2"]) {
+    await comprobarCampos(grupo(contacto), ["Nombre", "Teléfono", "Dirección"])
+  }
+
+  await comprobarDesplegables(grupo("Clasificación"), [
+    "Tipo de socio", "Nivel técnico", "Estado de habilitación", "Rol en el sistema",
+  ])
+
+  await dialog.getByRole("button", { name: /^cancelar$/i }).click()
+  await expect(dialog).not.toBeVisible()
+})
+
 test("editar socio → cambio de teléfono se guarda", async () => {
   const row = await filaDelSocio()
   await expect(row).toHaveCount(1, { timeout: 8_000 })
@@ -233,7 +280,7 @@ test("editar socio → cambio de teléfono se guarda", async () => {
   // Hay tres "Telefono" (el del socio y los de dos contactos de emergencia):
   // el del socio es el del grupo "Datos Personales".
   const personales = dialog.getByRole("group", { name: /datos personales/i })
-  const telefono = campo(personales, /^teléfono$/i)
+  const telefono = personales.getByLabel(/^teléfono$/i)
   // El formulario se rellena cuando llega el detalle: sin esperar, el clear()
   // se hace sobre un campo vacio que luego se sobreescribe con el valor viejo.
   await expect(telefono).toHaveValue(SOCIO_TEST.telefono, { timeout: 8_000 })
@@ -254,7 +301,7 @@ test("editar socio → cambio de teléfono se guarda", async () => {
   await expect(recargada).toHaveCount(1, { timeout: 8_000 })
   await recargada.getByRole("button", { name: /^editar$/i }).click()
   const otraVez = page.getByRole("dialog", { name: /editar socio/i })
-  await expect(campo(otraVez.getByRole("group", { name: /datos personales/i }), /^teléfono$/i))
+  await expect(otraVez.getByRole("group", { name: /datos personales/i }).getByLabel(/^teléfono$/i))
     .toHaveValue(SOCIO_TEST.telefonoNuevo, { timeout: 8_000 })
   await otraVez.getByRole("button", { name: /^cancelar$/i }).click()
 })
@@ -275,4 +322,51 @@ test("eliminar socio de test → ya no aparece en listado", async () => {
 
   await expect(row).toHaveCount(0, { timeout: 8_000 })
   await expect(page.getByText(/no se encontraron socios/i)).toBeVisible({ timeout: 8_000 })
+})
+
+// ─── Accesibilidad del formulario de crear salida ─────────────────────────────
+
+// Al final del fichero: en modo serial, un fallo aqui no debe impedir los tests
+// de socios. No guarda nada.
+test("los campos del formulario de crear salida tienen etiqueta accesible", async () => {
+  await page.goto("/salidas")
+  await expect(page.getByRole("heading", { level: 1, name: /salidas/i })).toBeVisible({ timeout: 8_000 })
+  await page.getByRole("button", { name: /^nueva salida$/i }).click()
+  const dialog = page.getByRole("dialog", { name: /nueva salida/i })
+  await expect(dialog).toBeVisible({ timeout: 5_000 })
+
+  const comunes = ["Nombre *", "Hora encuentro *", "Hora regreso est.", "Capacidad máxima"]
+  const desplegables = ["Formato", "Público objetivo", "Categoría", "Nivel mínimo"]
+  const etiqueta = (texto: string) => dialog.getByLabel(texto, { exact: true })
+
+  await test.step("salida de un día", async () => {
+    await comprobarCampos(dialog, [...comunes, "Fecha *"])
+    await comprobarDesplegables(dialog, desplegables)
+  })
+
+  await test.step("Montaña y Ruta, que solo salen al elegir categoría", async () => {
+    await expect(etiqueta("Montaña")).toHaveCount(0)
+    await expect(etiqueta("Ruta")).toHaveCount(0)
+
+    await etiqueta("Categoría").click()
+    await page.getByRole("option", { name: "Alpinismo", exact: true }).click()
+    await comprobarDesplegables(dialog, [...desplegables, "Montaña", "Ruta"])
+    // Sin montaña, Ruta esta deshabilitada, pero sigue teniendo su etiqueta.
+    await expect(etiqueta("Ruta")).toBeDisabled()
+
+    await etiqueta("Montaña").click()
+    await page.getByRole("option").first().click()
+    await expect(etiqueta("Ruta")).toBeEnabled({ timeout: 8_000 })
+  })
+
+  await test.step("salida de varios días", async () => {
+    await dialog.getByText("Salida de varios días", { exact: true }).click()
+    await expect(etiqueta("Salida de varios días")).toBeChecked()
+    await expect(etiqueta("Fecha *")).toHaveCount(0)
+    await comprobarCampos(dialog, [...comunes, "Fecha inicio *", "Fecha fin *"])
+    await comprobarDesplegables(dialog, [...desplegables, "Montaña", "Ruta"])
+  })
+
+  await dialog.getByRole("button", { name: /^cancelar$/i }).click()
+  await expect(dialog).not.toBeVisible()
 })

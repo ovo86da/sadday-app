@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useId, useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,6 +31,7 @@ interface Props {
 }
 
 export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
+  const uid = useId()
   const { data: salidaLookups } = useSalidaLookups()
   const { data: socioLookups } = useLookups()
   const { data: salidaData } = useSalidaDetail(mode === "edit" ? salidaId : undefined)
@@ -292,9 +293,9 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
                 categoría y ruta (Reunión y Evento social no las llevan, FR-029). */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Formato</Label>
+                <Label htmlFor={`${uid}-formato`}>Formato</Label>
                 <Select value={form.formatoSalidaId} onValueChange={handleFormatoChange}>
-                  <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-formato`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                   <SelectContent>
                     {salidaLookups?.formatosSalida.map((f) => (
                       <SelectItem key={f.id} value={f.id}>{f.nombre}</SelectItem>
@@ -303,9 +304,9 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Público objetivo</Label>
+                <Label htmlFor={`${uid}-publicoObjetivo`}>Público objetivo</Label>
                 <Select value={form.publicoObjetivoId} onValueChange={(v) => update("publicoObjetivoId", v)}>
-                  <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-publicoObjetivo`}><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                   <SelectContent>
                     {salidaLookups?.publicosObjetivo.map((p) => (
                       <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>
@@ -318,9 +319,9 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
             {/* 2. Categoría (si el formato lleva ruta) */}
             {llevaRuta && (
               <div className="space-y-2">
-                <Label>Categoría</Label>
+                <Label htmlFor={`${uid}-categoria`}>Categoría</Label>
                 <Select value={categoria ?? ""} onValueChange={handleCategoriaChange}>
-                  <SelectTrigger>
+                  <SelectTrigger id={`${uid}-categoria`}>
                     <SelectValue placeholder="Seleccionar categoría..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -335,12 +336,12 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
             {/* 3. Montaña (solo Alpinismo) */}
             {llevaRuta && categoria === "ALPINISMO" && (
               <div className="space-y-2">
-                <Label>Montaña</Label>
+                <Label htmlFor={`${uid}-montana`}>Montaña</Label>
                 <Select
                   value={mountainId ? String(mountainId) : ""}
                   onValueChange={handleMountainChange}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={`${uid}-montana`}>
                     <SelectValue placeholder="Seleccionar montaña..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -360,13 +361,13 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
             {/* 4. Ruta (si hay categoría seleccionada) */}
             {llevaRuta && categoria && (
               <div className="space-y-2">
-                <Label>Ruta</Label>
+                <Label htmlFor={`${uid}-ruta`}>Ruta</Label>
                 <Select
                   value={form.rutaId}
                   onValueChange={handleRutaChange}
                   disabled={!routeSelectorEnabled || rutasLoading}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={`${uid}-ruta`}>
                     <SelectValue
                       placeholder={
                         categoria === "ALPINISMO" && !mountainId
@@ -395,8 +396,9 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
 
             {/* 5. Nombre */}
             <div className="space-y-2">
-              <Label>Nombre *</Label>
+              <Label htmlFor={`${uid}-nombre`}>Nombre *</Label>
               <Input
+                id={`${uid}-nombre`}
                 value={form.nombre}
                 onChange={(e) => { setNombreManual(true); update("nombre", e.target.value) }}
                 placeholder={
@@ -412,8 +414,9 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
             {!multiDia ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Fecha *</Label>
+                  <Label htmlFor={`${uid}-fechaInicio`}>Fecha *</Label>
                   <Input
+                    id={`${uid}-fechaInicio`}
                     type="date"
                     value={form.fechaInicio}
                     onChange={(e) => setForm((p) => ({ ...p, fechaInicio: e.target.value, fechaFin: e.target.value }))}
@@ -421,31 +424,31 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Hora encuentro *</Label>
-                  <Input type="time" value={form.horaEncuentroClub} onChange={(e) => update("horaEncuentroClub", e.target.value)} required />
+                  <Label htmlFor={`${uid}-horaEncuentro`}>Hora encuentro *</Label>
+                  <Input id={`${uid}-horaEncuentro`} type="time" value={form.horaEncuentroClub} onChange={(e) => update("horaEncuentroClub", e.target.value)} required />
                 </div>
                 <div className="space-y-2">
-                  <Label>Hora regreso est.</Label>
-                  <Input type="time" value={form.horaEstimadaRegresoClub} onChange={(e) => update("horaEstimadaRegresoClub", e.target.value)} />
+                  <Label htmlFor={`${uid}-horaRegreso`}>Hora regreso est.</Label>
+                  <Input id={`${uid}-horaRegreso`} type="time" value={form.horaEstimadaRegresoClub} onChange={(e) => update("horaEstimadaRegresoClub", e.target.value)} />
                 </div>
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Fecha inicio *</Label>
-                  <Input type="date" value={form.fechaInicio} onChange={(e) => update("fechaInicio", e.target.value)} required />
+                  <Label htmlFor={`${uid}-fechaInicio`}>Fecha inicio *</Label>
+                  <Input id={`${uid}-fechaInicio`} type="date" value={form.fechaInicio} onChange={(e) => update("fechaInicio", e.target.value)} required />
                 </div>
                 <div className="space-y-2">
-                  <Label>Fecha fin *</Label>
-                  <Input type="date" value={form.fechaFin} onChange={(e) => update("fechaFin", e.target.value)} required />
+                  <Label htmlFor={`${uid}-fechaFin`}>Fecha fin *</Label>
+                  <Input id={`${uid}-fechaFin`} type="date" value={form.fechaFin} onChange={(e) => update("fechaFin", e.target.value)} required />
                 </div>
                 <div className="space-y-2">
-                  <Label>Hora encuentro *</Label>
-                  <Input type="time" value={form.horaEncuentroClub} onChange={(e) => update("horaEncuentroClub", e.target.value)} required />
+                  <Label htmlFor={`${uid}-horaEncuentro`}>Hora encuentro *</Label>
+                  <Input id={`${uid}-horaEncuentro`} type="time" value={form.horaEncuentroClub} onChange={(e) => update("horaEncuentroClub", e.target.value)} required />
                 </div>
                 <div className="space-y-2">
-                  <Label>Hora regreso est.</Label>
-                  <Input type="time" value={form.horaEstimadaRegresoClub} onChange={(e) => update("horaEstimadaRegresoClub", e.target.value)} />
+                  <Label htmlFor={`${uid}-horaRegreso`}>Hora regreso est.</Label>
+                  <Input id={`${uid}-horaRegreso`} type="time" value={form.horaEstimadaRegresoClub} onChange={(e) => update("horaEstimadaRegresoClub", e.target.value)} />
                 </div>
               </div>
             )}
@@ -469,9 +472,9 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
             {/* 7. Nivel y capacidad */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Nivel mínimo</Label>
+                <Label htmlFor={`${uid}-nivelMinimo`}>Nivel mínimo</Label>
                 <Select value={form.nivelMinimoRequeridoId} onValueChange={(v) => update("nivelMinimoRequeridoId", v)}>
-                  <SelectTrigger><SelectValue placeholder="Sin restricción" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-nivelMinimo`}><SelectValue placeholder="Sin restricción" /></SelectTrigger>
                   <SelectContent>
                     {socioLookups?.clasificaciones.map((c) => (
                       <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>
@@ -480,8 +483,8 @@ export function SalidaFormDialog({ open, onClose, mode, salidaId }: Props) {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Capacidad máxima</Label>
-                <Input type="number" min={1} value={form.capacidadMaxima} onChange={(e) => update("capacidadMaxima", e.target.value)} placeholder="Sin límite" />
+                <Label htmlFor={`${uid}-capacidadMaxima`}>Capacidad máxima</Label>
+                <Input id={`${uid}-capacidadMaxima`} type="number" min={1} value={form.capacidadMaxima} onChange={(e) => update("capacidadMaxima", e.target.value)} placeholder="Sin límite" />
               </div>
             </div>
 
