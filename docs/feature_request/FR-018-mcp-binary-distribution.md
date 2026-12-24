@@ -99,7 +99,16 @@ Nuevo workflow que se activa manualmente (`workflow_dispatch`) con un input `ver
 3. `npm run build` — type check con tsc
 4. Bundle con esbuild
 5. Package con `@yao-pkg/pkg` para cuatro targets
-6. Crea GitHub Release con los binarios como assets
+6. Arranca cada binario en su sistema operativo
+7. Crea GitHub Release con los binarios como assets
+
+### Corrección (2026-12-23, #273)
+
+El workflow no se había ejecutado nunca y fallaba en varios puntos: el `await` de nivel superior no se puede empaquetar como CJS, `pkg` no admite `--output` junto a `--out-path`, y ya no publica binarios base de Node 20 (ahora Node 22). Además:
+
+- Se construye en macOS, porque Apple Silicon no ejecuta binarios sin firma y en Linux `pkg` no puede firmarlos. La firma es ad hoc: GateKeeper sigue pidiendo autorización.
+- Se empaqueta sin bytecode (`--no-bytecode`): generarlo exige ejecutar un Node de cada arquitectura. El código fuente va legible en el binario; el repo ya es público.
+- `dry_run` permite ensayar sin publicar.
 
 ### Targets de compilación
 
@@ -129,7 +138,7 @@ Nuevo workflow que se activa manualmente (`workflow_dispatch`) con un input `ver
 
 ## 6. Limitaciones conocidas
 
-- **Peso del binario:** ~80–90 MB por plataforma (incluye el runtime de Node.js 20)
+- **Peso del binario:** ~55–75 MB por plataforma (incluye el runtime de Node.js 22)
 - **macOS GateKeeper:** sin firma de Apple, el usuario debe autorizar manualmente la primera ejecución
 - **Actualizaciones:** el usuario debe descargar manualmente cada nueva versión (no hay auto-update)
 - **Firma de código Windows:** similar a macOS, SmartScreen puede alertar en el primer uso

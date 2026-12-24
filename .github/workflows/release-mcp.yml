@@ -6,13 +6,21 @@ on:
       version:
         description: "Versión a publicar (ej: 1.0.0)"
         required: true
+      dry_run:
+        description: "Ensayo: construye y prueba los binarios, sin publicar la release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
-  release:
-    name: Build & Publish MCP Binaries
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write   # necesario para crear el GitHub Release y subir assets
+  build:
+    name: Build MCP Binaries
+    # macOS a propósito: Apple Silicon mata los binarios sin firma, y pkg solo
+    # los firma (ad hoc) si dispone de `codesign`. Desde aquí genera también los
+    # de Windows y Linux.
+    runs-on: macos-15
 
     defaults:
       run:
@@ -38,19 +46,81 @@ jobs:
       - name: Type check (tsc)
         run: npm run build
 
-      - name: Bundle ESM → CJS (esbuild)
-        run: npm run bundle
+      - name: Bundle y binarios (esbuild + @yao-pkg/pkg)
+        run: npm run package
 
-      - name: Package binaries (@yao-pkg/pkg)
-        run: npx @yao-pkg/pkg dist/bundle.cjs --targets node20-macos-arm64,node20-macos-x64,node20-win-x64,node20-linux-x64 --out-path bin --output sadday-mcp
+      - name: Upload binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: mcp-binaries
+          path: mcp/bin/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Cada binario se arranca en su sistema antes de publicar nada.
+  smoke:
+    name: Smoke — ${{ matrix.binary }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, binary: sadday-mcp-macos-arm64 }
+          - { os: macos-15-intel, binary: sadday-mcp-macos-x64 }
+          - { os: windows-latest, binary: sadday-mcp-win-x64.exe }
+          - { os: ubuntu-24.04, binary: sadday-mcp-linux-x64 }
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: mcp
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Download binaries
+        uses: actions/download-artifact@v8
+        with:
+          name: mcp-binaries
+          path: mcp/bin
+
+      - name: El binario arranca y publica sus herramientas
+        run: |
+          chmod +x "bin/${{ matrix.binary }}"
+          node scripts/smoke.mjs "bin/${{ matrix.binary }}"
+
+  release:
+    name: Publish GitHub Release
+    needs: [build, smoke]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # necesario para crear el GitHub Release y subir assets
+
+    steps:
+      - name: Download binaries
+        uses: actions/download-artifact@v8
+        with:
+          name: mcp-binaries
+          path: mcp/bin
 
       - name: Rename binaries with version
+        working-directory: mcp
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          VERSION="${{ github.event.inputs.version }}"
-          mv bin/sadday-mcp-macos-arm64  bin/sadday-mcp-v${VERSION}-macos-arm64
-          mv bin/sadday-mcp-macos-x64    bin/sadday-mcp-v${VERSION}-macos-x64
-          mv bin/sadday-mcp-win-x64.exe  bin/sadday-mcp-v${VERSION}-win-x64.exe
-          mv bin/sadday-mcp-linux-x64    bin/sadday-mcp-v${VERSION}-linux-x64
+          mv bin/sadday-mcp-macos-arm64  "bin/sadday-mcp-v${VERSION}-macos-arm64"
+          mv bin/sadday-mcp-macos-x64    "bin/sadday-mcp-v${VERSION}-macos-x64"
+          mv bin/sadday-mcp-win-x64.exe  "bin/sadday-mcp-v${VERSION}-win-x64.exe"
+          mv bin/sadday-mcp-linux-x64    "bin/sadday-mcp-v${VERSION}-linux-x64"
           ls -lh bin/
 
       - name: Create GitHub Release

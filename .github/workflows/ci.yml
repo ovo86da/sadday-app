@@ -261,6 +261,14 @@ jobs:
       - name: Build (tsc)
         run: npm run build
 
+      # tsc acepta cosas que el empaquetado CommonJS no (p. ej. `await` de nivel
+      # superior). Sin este paso, eso solo se descubre al publicar una release.
+      - name: Bundle ESM → CJS (esbuild)
+        run: npm run bundle
+
+      - name: El bundle arranca y publica sus herramientas
+        run: npm run smoke
+
   # ─────────────────────────────────────────────────────────────────────────────
   # E2E con Playwright. Levanta la pila entera: Playwright solo arranca el
   # frontend (`webServer`), el backend hay que ponerlo aqui, y necesita postgres
