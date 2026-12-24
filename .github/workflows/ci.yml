@@ -49,6 +49,11 @@ jobs:
         with:
           java-version: "21"
           distribution: "temurin"
+          # Único job que GUARDA la caché de Maven: `verify` es el que descarga el
+          # árbol completo. Los demás comparten la clave (hash del pom) y llevan
+          # `cache-read-only`. Una caché no se sobreescribe: si la guarda antes un
+          # job que baja menos, queda a medias hasta que cambie el pom. Snyk la
+          # dejó en 15 MB de ~135, y la CI acabó con 429 de Maven Central.
           cache: "maven"
 
       - name: Build and test with coverage
@@ -161,6 +166,7 @@ jobs:
           java-version: "21"
           distribution: "temurin"
           cache: "maven"
+          cache-read-only: true   # solo guarda el job `test`
 
       - name: Download JaCoCo report
         uses: actions/download-artifact@v8
@@ -310,6 +316,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+          cache-read-only: true   # solo guarda el job `test`
 
       - name: Set up Node 22
         uses: actions/setup-node@v7
