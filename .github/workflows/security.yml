@@ -39,6 +39,7 @@ jobs:
           java-version: "21"
           distribution: "temurin"
           cache: "maven"
+          cache-read-only: true   # solo guarda el job `test` de ci.yml
 
       # El CLI se instala en el runner en vez de usar snyk/actions/maven, que
       # es una acción de CONTENEDOR. Aquella recibía el JAVA_HOME del host vía
@@ -256,6 +257,7 @@ jobs:
           java-version: "21"
           distribution: "temurin"
           cache: "maven"
+          cache-read-only: true   # solo guarda el job `test` de ci.yml
 
       - name: Cache NVD database
         uses: actions/cache@v6

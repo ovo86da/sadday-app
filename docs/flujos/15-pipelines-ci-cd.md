@@ -49,6 +49,8 @@ push/PR
 **Secrets requeridos:** `SONAR_TOKEN`, `SEMGREP_APP_TOKEN` (opcional).
 **Variables requeridas:** `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION`.
 
+**Caché de Maven:** solo la guarda el job `test`, que es el que descarga el árbol completo. Los demás jobs con Java, incluidos los de `security.yml`, la leen con `cache-read-only: true`. Un job nuevo que use Maven debe llevarlo también.
+
 ---
 
 ## `deploy.yml` — Build, Scan y Deploy
