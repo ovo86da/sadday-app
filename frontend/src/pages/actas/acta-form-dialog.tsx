@@ -1,4 +1,4 @@
-import { useId, useState, useEffect } from "react"
+import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -243,7 +243,17 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
   // Salidas por realizar seleccionadas (solo referencia)
   const [selectedPorRealizar, setSelectedPorRealizar] = useState<Map<string, SalidaSummary>>(new Map())
 
-  useEffect(() => {
+  // Se rellena durante el render cuando cambia su origen, no en un efecto ni una
+  // sola vez al montar: al reabrir tras guardar, la caché entrega primero los
+  // datos viejos y luego los nuevos, y el formulario tiene que quedarse con estos.
+  const [origen, setOrigen] = useState<{
+    mode: Props["mode"]; open: boolean; actaData: typeof actaData; tipoActual: TipoActa
+  } | null>(null)
+  if (
+    origen === null || origen.mode !== mode || origen.open !== open ||
+    origen.actaData !== actaData || origen.tipoActual !== tipoActual
+  ) {
+    setOrigen({ mode, open, actaData, tipoActual })
     if (mode === "edit" && actaData) {
       setForm({
         fecha: actaData.fecha,
@@ -266,7 +276,7 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
       setSelectedRealizadas(new Map())
       setSelectedPorRealizar(new Map())
     }
-  }, [mode, actaData, open, tipoActual])
+  }
 
   const update = (field: string, value: string) => setForm((p) => ({ ...p, [field]: value }))
 

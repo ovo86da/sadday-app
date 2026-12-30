@@ -24,6 +24,7 @@ export const SELLO = Date.now().toString(36)
 export interface Api {
   get(url: string): Promise<unknown>
   post(url: string, data?: unknown, estados?: number[]): Promise<unknown>
+  put(url: string, data?: unknown): Promise<unknown>
   patch(url: string, data?: unknown): Promise<unknown>
   delete(url: string, data?: unknown, estados?: number[]): Promise<void>
   /** La petición sin interpretar, para cuando el cuerpo no es JSON. */
@@ -56,6 +57,11 @@ async function loginApi(request: APIRequestContext, usuario: string, clave: stri
     async post(url, data, estados = [200, 201]) {
       const r = await request.post(url, { headers, data })
       await comprobar("POST", url, r, estados)
+      return datos(r)
+    },
+    async put(url, data) {
+      const r = await request.put(url, { headers, data })
+      await comprobar("PUT", url, r, [200])
       return datos(r)
     },
     async patch(url, data) {
