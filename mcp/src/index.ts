@@ -27,4 +27,14 @@ registerSalidasTools(server);
 registerInformesTools(server);
 registerActasTools(server);
 
-await server.connect(new StdioServerTransport());
+// Sin `await` de nivel superior: el binario se empaqueta como CommonJS, que no lo
+// admite, y `npm run bundle` fallaría.
+async function main(): Promise<void> {
+  await server.connect(new StdioServerTransport());
+}
+
+main().catch((error: unknown) => {
+  // A stderr: stdout es el canal del protocolo MCP.
+  console.error("No se pudo iniciar el servidor MCP:", error);
+  process.exit(1);
+});
