@@ -102,9 +102,9 @@ tarde se propone como ticket en vez de quedarse en el chat.
 
 Se implementan con `/work [#N]`, en un chat aparte: coge el siguiente `ready`
 por prioridad y lo lleva hasta un PR. Trabaja en un worktree en
-`../sadday-app-wt/` con backend en **:8081** y Vite en **:5174**, para no tocar
-el :8080/:5173 del usuario —pero **la base de datos es la misma**: una
-migración de la rama se aplica también a la del usuario. El tablero es el
+`../sadday-app-wt/`, y cada worktree recibe un hueco N con backend **:8080+N**,
+Vite **:5173+N** y base **`sadday_wt_N`** propia: varios `/work` pueden ir en
+paralelo y ninguno toca el :8080/:5173 ni la base del usuario. El tablero es el
 proyecto «Sadday» de GitHub; `./scripts/board.sh N "<columna>"` mueve tarjetas.
 
 - `ready` = se puede implementar sin preguntar nada. `needs-decision` = falta
@@ -134,7 +134,7 @@ ventana de contexto para acabar diciendo "877 pasaron".
 | `./scripts/mutar.sh` · `/mutar` | ¿los tests detectan de verdad que el código se rompa? | — |
 | `./scripts/deps.sh [base] [rama]` · `/deps` | ¿este PR de dependencias degrada alguna versión? | — |
 | `./scripts/envcheck.sh` · `/envcheck` | ¿producción hereda algún valor de desarrollo? | — |
-| `./scripts/worktree.sh create\|up\|down\|remove` | un segundo entorno aislado para `/work` (:8081/:5174) | — |
+| `./scripts/worktree.sh create\|up\|ports\|down\|remove` | entornos aislados para `/work`: puertos y base propios por worktree | — |
 | `./scripts/board.sh N "<columna>"` | mover una tarjeta del tablero y comprobar que quedó ahí | — |
 
 Y dos sin skill, porque se usan una vez cada mucho:

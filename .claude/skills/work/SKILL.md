@@ -23,8 +23,10 @@ cuanto haga falta una decisión que no es del agente.
   ni en el PR, ni en un commit. Si se encuentra una de pasada, se para y se le
   dice al usuario en el chat.
 - **El checkout del usuario no se toca.** Todo pasa en un worktree propio, con
-  backend en :8081 y Vite en :5174. El usuario suele tener :8080 y :5173
-  levantados; no se paran ni se reinician.
+  sus propios puertos y su propia base de datos (los asigna `worktree.sh up`).
+  El usuario suele tener :8080 y :5173 levantados; no se paran ni se
+  reinician. Puede haber otros agentes trabajando a la vez en otros worktrees:
+  tampoco se tocan sus procesos ni sus bases.
 - **Nada irreversible fuera del código** sin confirmación explícita del usuario
   en el chat: borrar análisis o alertas de code scanning, releases, ramas
   ajenas, datos. Eso es «Parar» aunque el ticket lo pida.
@@ -86,9 +88,9 @@ cd ../sadday-app-wt/<rama-con-guiones>
 Todo lo que sigue se hace **dentro del worktree**. `./scripts/check.sh`,
 `./scripts/mutar.sh` y los demás funcionan igual desde ahí.
 
-Si la rama trae una **migración de Flyway**, avisar en el PR: la base de datos
-es la misma que usa el usuario, y al levantar el backend del worktree se aplica
-también a la suya.
+El worktree tiene su **propia base de datos** (`sadday_wt_N`), que nace vacía:
+Flyway la migra y el perfil local siembra los usuarios de prueba. Una migración
+de la rama no toca la base del usuario. Sí se comparten MinIO y Mailpit.
 
 ## 5. Implementar
 
@@ -105,11 +107,13 @@ también a la suya.
 ## 6. E2E
 
 ```bash
-./scripts/worktree.sh up                # backend :8081 + Vite :5174
+./scripts/worktree.sh up                # asigna hueco: backend, Vite y base propios
+./scripts/worktree.sh ports             # BACK=… FRONT=… DB=…
 ```
 
 Delegar en el agente **`e2e`**, diciéndole explícitamente que trabaje en el
-worktree y que ejecute con `E2E_BASE_URL=http://localhost:5174`. Tiene que
+worktree y que ejecute con `E2E_BASE_URL=http://localhost:<FRONT>`, el puerto
+que dio `ports`. Nunca `5173`: ese es el entorno del usuario. Tiene que
 cubrir los flujos que lista la sección «E2E coverage» del ticket y devolver los
 tests **ejecutados y en verde**. Revisar lo que devuelve: un `test.fixme`, un
 `skip` o un `test.fail` nuevo no cuenta como cubierto.
