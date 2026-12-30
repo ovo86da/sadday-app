@@ -91,12 +91,24 @@ export function fechaRelativa(dias: number): string {
   return `${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}`
 }
 
+/** Formatos de salida que siembra Flyway (V2). */
+export const FORMATO = {
+  REUNION: "FS002",
+  EVENTO_SOCIAL: "FS003",
+  ENTRENAMIENTO: "FS004",
+  PASEO: "FS005",
+} as const
+
+/** Niveles técnicos que siembra Flyway (V2), de los que usan los tests. */
+export const NIVEL = { PRINCIPIANTE: "SO002", SENIOR: "SO004" } as const
+
 /**
- * Crea una salida a `desdeHoy` días (negativo = en el pasado). Sin nivel
- * mínimo, para que la inscripción no se rechace por nivel.
+ * Crea una salida a `desdeHoy` días (negativo = en el pasado). Sin formato ni
+ * nivel mínimo, salvo que se pidan en `extra`.
  */
 export async function crearSalida(
   api: Api, nombre: string, desdeHoy: number, rutaId?: number,
+  extra: { formatoSalidaId?: string; nivelMinimoRequeridoId?: string } = {},
 ): Promise<string> {
   const salida = await api.post("/api/v1/salidas", {
     nombre,
@@ -105,6 +117,7 @@ export async function crearSalida(
     horaEncuentroClub: "05:00:00",
     horaEstimadaRegresoClub: "18:00:00",
     rutaId,
+    ...extra,
   }) as { id: string }
   return salida.id
 }
@@ -117,12 +130,17 @@ export async function retirarSalida(api: Api, id: string): Promise<void> {
 /**
  * Busca en mailpit el último correo enviado a `destinatario` y devuelve su
  * texto. Reintenta: el backend envía el correo de forma asíncrona.
+ *
+ * `asunto` hace falta cuando esa dirección ya recibió otro correo: sin él, la
+ * primera consulta encuentra el anterior y no espera al nuevo.
  */
-export async function ultimoCorreoPara(request: APIRequestContext, destinatario: string): Promise<string> {
+export async function ultimoCorreoPara(
+  request: APIRequestContext, destinatario: string, asunto?: string,
+): Promise<string> {
   let id: string | undefined
   await expect.poll(async () => {
     const r = await request.get(`${MAILPIT_URL}/api/v1/search`, {
-      params: { query: `to:"${destinatario}"` },
+      params: { query: `to:"${destinatario}"${asunto ? ` subject:"${asunto}"` : ""}` },
     })
     if (!r.ok()) return undefined
     const { messages } = await r.json() as { messages: { ID: string }[] }
@@ -134,6 +152,154 @@ export async function ultimoCorreoPara(request: APIRequestContext, destinatario:
   expect(r.ok(), "leer el correo de mailpit").toBeTruthy()
   const m = await r.json() as { Text: string; HTML: string }
   return `${m.Text}\n${m.HTML}`
+}
+
+/**
+ * Saca el token del enlace a `ruta` que lleva un correo. Solo el token: el
+ * enlace apunta al APP_URL del backend, que puede no ser el baseURL del test.
+ */
+export function tokenDelEnlace(correo: string, ruta: string): string {
+  const token = new RegExp(`${ruta}\\?token=([^"'&\\s<]+)`).exec(correo)?.[1]
+  if (!token) throw new Error(`El correo no trae un enlace a ${ruta}:\n${correo}`)
+  return decodeURIComponent(token)
+}
+
+export interface DatosSocio {
+  nombre: string
+  apellido: string
+  cedula: string
+  correo: string
+  usuario: string
+  clave: string
+  telefono: string
+}
+
+let sociosGenerados = 0
+
+/** Datos únicos y ficticios. `alias` distingue a los socios de una misma pasada. */
+export function datosDeSocio(alias: string): DatosSocio {
+  // Cédula, correo y usuario son únicos en la base. El contador evita que dos
+  // socios creados en el mismo milisegundo compartan cédula.
+  const cedula = String(Date.now() + sociosGenerados++).slice(-10)
+  return {
+    nombre: "E2E",
+    apellido: `${alias}${SELLO}`,
+    cedula,
+    correo: `e2e.${alias.toLowerCase()}.${SELLO}@sadday-e2e.test`,
+    usuario: `e2e.${alias.toLowerCase()}.${SELLO}`,
+    clave: `E2e-${SELLO}-Clave!9`,
+    telefono: "0991234567",
+  }
+}
+
+export interface DocumentoLegal { id: string; code: string; title: string }
+
+export async function documentosLegales(api: Api): Promise<DocumentoLegal[]> {
+  return await api.get("/api/v1/legal-documents/active") as DocumentoLegal[]
+}
+
+/** Id del socio con esa cédula, o undefined si aún no completó el registro. */
+export async function buscarSocio(api: Api, cedula: string): Promise<string | undefined> {
+  const { content } = await api.get(`/api/v1/socios?q=${cedula}`) as { content: { id: string }[] }
+  return content[0]?.id
+}
+
+/**
+ * Da de alta por API un socio desechable (invitación, correo y registro) y
+ * devuelve su id.
+ *
+ * `perfil: "vacio"` lo deja sin teléfono, contactos, ficha médica ni
+ * documentos; `"completo"`, listo para inscribirse, salvo los códigos de
+ * documento de `sinAceptar`.
+ *
+ * OJO: POST /registro/complete admite 10 altas cada 10 minutos por IP, y no es
+ * configurable. La suite entera gasta 5 (una es de socios.spec.ts), justo lo
+ * que cabe para pasarla dos veces seguidas. Antes de añadir otra alta, mira si
+ * sirve un socio que ya exista en el fichero.
+ */
+export async function crearSocio(
+  api: Api, datos: DatosSocio,
+  opciones: { perfil: "vacio" | "completo"; sinAceptar?: string[]; rol?: string; nivel?: string },
+): Promise<string> {
+  const completo = opciones.perfil === "completo"
+
+  await api.post("/api/v1/socios", {
+    cedula: datos.cedula, correo: datos.correo, telefono: completo ? datos.telefono : undefined,
+  })
+  const token = tokenDelEnlace(await ultimoCorreoPara(api.raw, datos.correo), "/registro/completar")
+
+  const sinAceptar = opciones.sinAceptar ?? []
+  const wizard = completo ? {
+    documentIdsToAccept: (await documentosLegales(api)).filter((d) => !sinAceptar.includes(d.code)).map((d) => d.id),
+    contactosEmergencia: [
+      { nombreCompleto: "Contacto Uno E2E", relacion: "Hermana", celular: "0990000001" },
+      { nombreCompleto: "Contacto Dos E2E", relacion: "Padre", celular: "0990000002" },
+    ],
+    informacionMedica: {
+      bloodType: "O+", hasRelevantAllergies: false,
+      hasRelevantMedicalCondition: false, usesEmergencyMedication: false,
+    },
+  } : {}
+  const registro = await api.raw.post("/api/v1/registro/complete", {
+    data: {
+      token,
+      nombre: datos.nombre,
+      apellido: datos.apellido,
+      fechaNacimiento: "1990-06-15",
+      direccion: "Calle Ficticia 123",
+      username: datos.usuario,
+      password: datos.clave,
+      confirmPassword: datos.clave,
+      ...wizard,
+    },
+  })
+  expect(registro.status(),
+    `registro de ${datos.usuario} (429 = agotadas las 10 altas por 10 minutos): ${await registro.text()}`).toBe(200)
+
+  const id = await buscarSocio(api, datos.cedula)
+  if (!id) throw new Error(`${datos.usuario} completó el registro pero no aparece en /socios`)
+
+  if (opciones.rol) {
+    const { rolesSistema } = await api.get("/api/v1/socios/lookups") as { rolesSistema: { id: number; nombre: string }[] }
+    const rol = rolesSistema.find((r) => r.nombre === opciones.rol)
+    if (!rol) throw new Error(`No existe el rol ${opciones.rol}`)
+    await api.patch(`/api/v1/socios/${id}/rol`, { rolSistemaId: rol.id })
+  }
+  if (opciones.nivel) {
+    await api.patch(`/api/v1/socios/${id}/nivel-tecnico`, { nivelTecnicoId: opciones.nivel })
+  }
+  return id
+}
+
+/**
+ * Retira a un socio de test. No se borra: quien aceptó un documento legal no
+ * se puede eliminar (la aceptación es evidencia y su FK lo impide), así que se
+ * le da de baja, que es lo que hace la secretaría. Si solo llegó a la
+ * invitación, se elimina la invitación.
+ */
+export async function retirarSocio(api: Api, socio: { cedula: string; correo: string }): Promise<void> {
+  const id = await buscarSocio(api, socio.cedula)
+  if (id) await api.post(`/api/v1/admin/socios/${id}/retire`, { reason: "Limpieza de datos de test E2E" })
+  const invitaciones = await api.get("/api/v1/socios/invitaciones") as { id: string; correo: string }[]
+  for (const inv of invitaciones.filter((i) => i.correo === socio.correo)) {
+    await api.delete(`/api/v1/socios/invitaciones/${inv.id}`)
+  }
+}
+
+/** Requisitos de perfil que le faltan a un socio, vistos por un admin. */
+export async function requisitosPendientes(api: Api, socioId: string): Promise<string[]> {
+  const estado = await api.get(`/api/v1/admin/socios/${socioId}/profile-completion-status`) as EstadoPerfil
+  return estado.missingRequirements
+}
+
+/** Inscripción de un socio en una salida, o undefined si no está en ella. */
+export async function inscripcionDe(
+  api: Api, salidaId: string, socioId: string,
+): Promise<{ id: number; estadoInscripcion: string } | undefined> {
+  const { participantes } = await api.get(`/api/v1/salidas/${salidaId}`) as {
+    participantes: { id: number; socioId: string; estadoInscripcion: string }[]
+  }
+  return participantes.find((p) => p.socioId === socioId)
 }
 
 export function apiComoSocio(request: APIRequestContext): Promise<Api> {

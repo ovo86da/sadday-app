@@ -40,12 +40,12 @@ export default defineConfig({
     {
       name: "admin-tests",
       use: { ...devices["Desktop Chrome"] },
-      testMatch: /\/(auth|socios|informes|formularios|edicion)\.spec\.ts/,
+      testMatch: /\/(auth|socios|informes|formularios|edicion|cuenta|actas)\.spec\.ts/,
     },
     {
       name: "socio-tests",
       use: { ...devices["Desktop Chrome"] },
-      testMatch: /\/(salidas|rutas)\.spec\.ts/,
+      testMatch: /\/(salidas|rutas|inscripciones)\.spec\.ts/,
     },
   ],
 
