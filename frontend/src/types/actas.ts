@@ -78,6 +78,7 @@ export interface CreateActaRequest {
   informesIds?: string[]
 }
 
+/** Un campo omitido conserva su valor; uno vacío (`""`) se borra. */
 export interface UpdateActaRequest {
   tipoActa?: TipoActa
   numeroReunion?: number

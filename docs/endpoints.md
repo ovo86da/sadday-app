@@ -354,7 +354,7 @@ Contactos globales reutilizables (guías, transporte, refugios) que se vinculan 
 | GET | `/` | 🔒 | Lista actas con búsqueda opcional. |
 | POST | `/` | 👥 | Crea una nueva acta de reunión. |
 | GET | `/{id}` | 🔒 | Obtiene detalle completo de un acta. |
-| PUT | `/{id}` | 👥 | Actualiza un acta. |
+| PUT | `/{id}` | 👥 | Actualiza un acta. Un campo opcional omitido se conserva; vacío (`""`) se borra. |
 | DELETE | `/{id}` | 👥 | Elimina un acta. |
 | POST | `/{id}/asistentes` | 👥 | Agrega un asistente al acta. |
 | DELETE | `/{id}/asistentes/{asistenteId}` | 👥 | Elimina un asistente del acta. |

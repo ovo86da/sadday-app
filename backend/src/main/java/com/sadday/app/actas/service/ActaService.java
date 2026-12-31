@@ -152,13 +152,13 @@ public class ActaService {
         if (request.numeroReunion() != null)             acta.setNumeroReunion(request.numeroReunion());
         if (request.fecha() != null)                     acta.setFecha(request.fecha());
         if (request.hora() != null)                      acta.setHora(request.hora());
-        if (request.horaFin() != null)                   acta.setHoraFin(request.horaFin());
-        if (request.lugar() != null)                     acta.setLugar(request.lugar());
-        if (request.actividadesRealizadasDesc() != null) acta.setActividadesRealizadasDesc(request.actividadesRealizadasDesc());
-        if (request.actividadesPorRealizar() != null)    acta.setActividadesPorRealizar(request.actividadesPorRealizar());
-        if (request.acuerdos() != null)                  acta.setAcuerdos(request.acuerdos());
-        if (request.varios() != null)                    acta.setVarios(request.varios());
-        if (request.observaciones() != null)             acta.setObservaciones(request.observaciones());
+        if (request.horaFin() != null)                   acta.setHoraFin(request.horaFin().valor());
+        if (request.lugar() != null)                     acta.setLugar(vacioANull(request.lugar()));
+        if (request.actividadesRealizadasDesc() != null) acta.setActividadesRealizadasDesc(vacioANull(request.actividadesRealizadasDesc()));
+        if (request.actividadesPorRealizar() != null)    acta.setActividadesPorRealizar(vacioANull(request.actividadesPorRealizar()));
+        if (request.acuerdos() != null)                  acta.setAcuerdos(vacioANull(request.acuerdos()));
+        if (request.varios() != null)                    acta.setVarios(vacioANull(request.varios()));
+        if (request.observaciones() != null)             acta.setObservaciones(vacioANull(request.observaciones()));
         if (request.presidenteReunionId() != null)       acta.setPresidenteReunion(resolverSocioOpcional(request.presidenteReunionId()));
         if (request.secretariaReunionId() != null)       acta.setSecretariaReunion(resolverSocioOpcional(request.secretariaReunionId()));
 
@@ -412,6 +412,11 @@ public class ActaService {
                 informe.getSalida().getId(),
                 informe.getSalida().getNombre()
         );
+    }
+
+    /** Un texto que el usuario vació se guarda como ausente, igual que si nunca se hubiera escrito. */
+    private static String vacioANull(String texto) {
+        return texto.isBlank() ? null : texto;
     }
 
     /**

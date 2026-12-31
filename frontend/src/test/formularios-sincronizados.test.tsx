@@ -18,6 +18,7 @@ const datos = vi.hoisted(() => ({
   pendientes: [] as unknown[],
   refetch: vi.fn(),
   post: vi.fn(),
+  actualizarActa: vi.fn(),
 }))
 
 const mutacion = vi.hoisted(() => () => ({ mutateAsync: vi.fn(), mutate: vi.fn(), isPending: false }))
@@ -35,7 +36,7 @@ vi.mock("@/lib/auth-broadcast", () => ({
 vi.mock("@/hooks/use-actas", () => ({
   useActaDetail: (id?: string) => ({ data: id ? datos.acta : undefined }),
   useCreateActa: mutacion,
-  useUpdateActa: mutacion,
+  useUpdateActa: () => ({ ...mutacion(), mutateAsync: datos.actualizarActa }),
   useAgregarAsistente: mutacion,
   useEliminarAsistente: mutacion,
 }))
@@ -76,6 +77,7 @@ beforeEach(() => {
   Object.assign(datos, { acta: undefined, salida: undefined, ruta: undefined, pendientes: [] })
   datos.refetch.mockReset()
   datos.post.mockReset()
+  datos.actualizarActa.mockReset()
 })
 
 describe("ActaFormDialog", () => {
@@ -123,6 +125,64 @@ describe("ActaFormDialog", () => {
 
     rerender(ui(true, "DIRECTIVA"))
     expect(campo("Hora inicio *")).toHaveValue("19:00")
+  })
+
+  // Un campo omitido significa «no lo toques» (#293): si el formulario se callara
+  // los que se vacían, el servidor conservaría el texto viejo.
+  it.each([
+    ["SOCIOS", {
+      "Actividades realizadas": "actividadesRealizadasDesc",
+      "Actividades por realizar": "actividadesPorRealizar",
+      "Varios": "varios",
+      "Observaciones": "observaciones",
+    }],
+    ["DIRECTIVA", {
+      "Hora fin": "horaFin",
+      "Orden del día": "actividadesPorRealizar",
+      "Desarrollo de la reunión y compromisos": "actividadesRealizadasDesc",
+    }],
+  ] as const)("al editar un acta de %s, lo que se vacía se envía vacío", async (tipoActa, campos) => {
+    datos.acta = {
+      ...acta, tipoActa, horaFin: "21:30", varios: "v", observaciones: "o",
+      actividadesRealizadasDesc: "r", actividadesPorRealizar: "p",
+      numeroReunion: 7, acuerdos: "a", presidenteReunionId: "s1", secretariaReunionId: "s2",
+    }
+    render(<ActaFormDialog open onClose={nada} mode="edit" actaId="a1" />)
+    for (const etiqueta of Object.keys(campos)) {
+      expect(campo(etiqueta)).not.toHaveValue("")
+      fireEvent.change(campo(etiqueta), { target: { value: "" } })
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }))
+
+    await waitFor(() => expect(datos.actualizarActa).toHaveBeenCalledOnce())
+    const enviado = datos.actualizarActa.mock.calls[0][0]
+    for (const clave of Object.values(campos)) expect(enviado).toHaveProperty(clave, "")
+    // Lo que el formulario no enseña no se envía: el servidor lo conserva.
+    for (const clave of ["numeroReunion", "acuerdos", "presidenteReunionId", "secretariaReunionId"]) {
+      expect(enviado).not.toHaveProperty(clave)
+    }
+  })
+
+  it("al editar solo envía los textos que cambiaron", async () => {
+    datos.acta = { ...acta, varios: null, observaciones: "o" }
+    render(<ActaFormDialog open onClose={nada} mode="edit" actaId="a1" />)
+    fireEvent.change(campo("Actividades realizadas"), { target: { value: "nuevo" } })
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }))
+
+    await waitFor(() => expect(datos.actualizarActa).toHaveBeenCalledOnce())
+    const enviado = datos.actualizarActa.mock.calls[0][0]
+    expect(enviado.actividadesRealizadasDesc).toBe("nuevo")
+    expect(enviado.varios).toBeUndefined()
+    expect(enviado.observaciones).toBeUndefined()
+  })
+
+  it("al editar no deja guardar hasta que llega el acta", () => {
+    const ui = () => <ActaFormDialog open onClose={nada} mode="edit" actaId="a1" />
+    const { rerender } = render(ui())
+    expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled()
+    datos.acta = acta
+    rerender(ui())
+    expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeEnabled()
   })
 })
 
