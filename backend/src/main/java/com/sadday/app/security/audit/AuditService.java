@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
  * <pre>
  * {@code
  * // Automático via @Auditable en el método
- * @Auditable(accion = "DELETE_SOCIO", entidad = "socios")
+ * @Auditable(accion = "DELETE_SOCIO", entidad = "socios", idArgName = "id")
  * public void eliminarSocio(UUID id) { ... }
  *
  * // Manual cuando se necesita capturar datos_anteriores / datos_nuevos

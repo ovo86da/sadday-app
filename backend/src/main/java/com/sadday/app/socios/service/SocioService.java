@@ -138,7 +138,7 @@ public class SocioService {
     // Actualizar datos personales
     // =========================================================================
 
-    @Auditable(accion = "UPDATE_SOCIO", entidad = "socios", detalle = "Datos del socio actualizados")
+    @Auditable(accion = "UPDATE_SOCIO", entidad = "socios", idArgName = "id", detalle = "Datos del socio actualizados")
     @PreAuthorize("hasAnyRole('ADMIN', 'SECRETARIA')")
     public SocioResponse actualizar(UUID id, UpdateSocioRequest request) {
         Socio socio = findById(id);
@@ -195,7 +195,7 @@ public class SocioService {
      * <p>Solo se pueden modificar: correo, teléfono y dirección. Los datos de identidad (nombre, cédula, fechas)
      * permanecen gestionados por Admin/Secretaria.
      */
-    @Auditable(accion = "UPDATE_MI_PERFIL", entidad = "socios", detalle = "Perfil propio actualizado")
+    @Auditable(accion = "UPDATE_MI_PERFIL", entidad = "socios", idArgName = "socioId", detalle = "Perfil propio actualizado")
     @PreAuthorize("isAuthenticated()")
     public SocioResponse actualizarMiPerfil(UUID socioId, UpdateMiPerfilRequest request) {
         Socio socio = findById(socioId);
@@ -350,7 +350,7 @@ public class SocioService {
      * Borra al socio de forma permanente. Si aceptó algún documento legal se rechaza:
      * las aceptaciones son evidencia y deben conservarse, así que corresponde la baja.
      */
-    @Auditable(accion = "DELETE_SOCIO", entidad = "socios", detalle = "Socio eliminado del sistema")
+    @Auditable(accion = "DELETE_SOCIO", entidad = "socios", idArgName = "id", detalle = "Socio eliminado del sistema")
     @PreAuthorize("hasRole('ADMIN')")
     public void eliminar(UUID id) {
         Socio socio = findById(id);
@@ -582,7 +582,7 @@ public class SocioService {
     // Reenviar invitación
     // =========================================================================
 
-    @Auditable(accion = "REENVIAR_INVITACION", entidad = "socios", detalle = "Invitación de registro reenviada")
+    @Auditable(accion = "REENVIAR_INVITACION", entidad = "socios", idArgName = "socioId", detalle = "Invitación de registro reenviada")
     @PreAuthorize("hasAnyRole('ADMIN', 'SECRETARIA')")
     public void reenviarInvitacion(UUID socioId) {
         Socio socio = socioRepository.findById(socioId)
@@ -625,7 +625,7 @@ public class SocioService {
     // Flag Jefe de Montaña
     // =========================================================================
 
-    @Auditable(accion = "SET_JEFE_MONTANA", entidad = "socios", detalle = "Designación de Jefe de Montaña actualizada")
+    @Auditable(accion = "SET_JEFE_MONTANA", entidad = "socios", idArgName = "socioId", detalle = "Designación de Jefe de Montaña actualizada")
     @PreAuthorize("hasAnyRole('ADMIN', 'SECRETARIA')")
     public SocioResponse setJefeMontana(UUID socioId, boolean valor) {
         Socio socio = socioRepository.findById(socioId)
@@ -650,7 +650,7 @@ public class SocioService {
     // Flag Presidenta
     // =========================================================================
 
-    @Auditable(accion = "SET_PRESIDENTA", entidad = "socios", detalle = "Designación de Presidenta actualizada")
+    @Auditable(accion = "SET_PRESIDENTA", entidad = "socios", idArgName = "socioId", detalle = "Designación de Presidenta actualizada")
     @PreAuthorize("hasAnyRole('ADMIN', 'SECRETARIA')")
     public SocioResponse setPresidenta(UUID socioId, boolean valor) {
         Socio socio = socioRepository.findById(socioId)

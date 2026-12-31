@@ -318,7 +318,7 @@ Registra **todas las acciones de negocio** realizadas por usuarios: quién creó
 | `actor_username` | VARCHAR | Username del usuario que realizó la acción (o `SYSTEM`) |
 | `accion` | VARCHAR | Código de la acción: `CREATE_SOCIO`, `DELETE_SALIDA`, `LOGIN_FAILED`, etc. |
 | `entidad_afectada` | VARCHAR | Tabla o entidad involucrada: `socios`, `salida`, `participantes`, etc. |
-| `entidad_id` | VARCHAR | ID de la entidad afectada (UUID o numérico según entidad) |
+| `entidad_id` | VARCHAR | ID de la entidad afectada (UUID o numérico según entidad). En las acciones sobre un socio existente (`entidad_afectada = socios`) se rellena también cuando la acción falla |
 | `datos_anteriores` | JSONB | Snapshot del estado previo (solo para UPDATE/DELETE) |
 | `datos_nuevos` | JSONB | Snapshot del estado nuevo (para CREATE/UPDATE) |
 | `ip_address` | VARCHAR | IP del cliente |
