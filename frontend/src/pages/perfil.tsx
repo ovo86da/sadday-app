@@ -19,6 +19,7 @@ import {
 import type { LegalDoc, LegalAcceptance } from "@/hooks/use-legal-documents"
 import type { EmergencyContact } from "@/hooks/use-profile-docs"
 import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import api from "@/lib/api"
@@ -1513,7 +1514,6 @@ function DocCard({ doc, onAccepted }: { doc: LegalDoc; onAccepted: () => void })
       {/* Acceptance area */}
       <div className="p-4 pt-3 space-y-3">
         <label
-          onClick={() => setAgreed(!agreed)}
           className={cn(
             "flex items-start gap-3 cursor-pointer rounded-lg border p-3 transition-colors",
             agreed
@@ -1521,14 +1521,11 @@ function DocCard({ doc, onAccepted }: { doc: LegalDoc; onAccepted: () => void })
               : "border-border bg-muted/20 hover:border-primary/30",
           )}
         >
-          <div
-            className={cn(
-              "mt-0.5 h-4 w-4 shrink-0 rounded border-2 flex items-center justify-center transition-colors",
-              agreed ? "border-primary bg-primary" : "border-muted-foreground/40",
-            )}
-          >
-            {agreed && <Check className="h-2.5 w-2.5 text-primary-foreground" />}
-          </div>
+          <Checkbox
+            checked={agreed}
+            onCheckedChange={setAgreed}
+            className={cn("mt-0.5 border-2", !agreed && "border-muted-foreground/40")}
+          />
           <span className="text-xs text-foreground leading-relaxed select-none">
             He leído y acepto el documento <strong>{doc.title}</strong>
           </span>
