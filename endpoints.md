@@ -141,7 +141,7 @@ Flujo de incorporación de socios: la Secretaria crea al socio, el sistema enví
 | GET | `/{id}` | 🏔 | Obtiene un socio por ID. |
 | POST | `/` | 👥 | Crea un nuevo socio y envía email de invitación. |
 | PUT | `/{id}` | 👥 | Actualiza todos los datos de un socio, incluyendo `estadoHabilitacionId`. ADMIN/SECRETARIA pueden asignar cualquier estado; DIRECTIVO solo puede asignar estados no restrictivos (Habilitado, Socio Vitalicio). |
-| DELETE | `/{id}` | 👤 | Elimina un socio (solo si no tiene datos asociados). |
+| DELETE | `/{id}` | 👤 | Elimina un socio (solo si no tiene datos asociados). Devuelve 409 si aceptó algún documento legal: corresponde la baja (`/admin/socios/{id}/retire`). |
 | PATCH | `/{id}/habilitar` | 🏔 | Fuerza el estado de habilitación a Habilitado. |
 | PATCH | `/{id}/inhabilitar` | 👥 | Fuerza el estado de habilitación a Inhabilitado (estado restrictivo — requiere ADMIN o SECRETARIA). |
 | GET | `/{id}/habilitacion-log` | 🏔 | Historial de cambios de estado de habilitación del socio. |

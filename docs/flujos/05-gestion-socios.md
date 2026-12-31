@@ -122,6 +122,8 @@ flowchart TD
 
 Solo el **Admin** puede eliminar un socio del sistema. Esta acción es **permanente** e irreversible.
 
+Si el socio aceptó algún documento legal, el sistema **no permite eliminarlo** (409) y lo explica en pantalla: las aceptaciones son evidencia y se conservan. En ese caso corresponde la [baja de socio](27-retiro-de-socio.md). Es lo habitual en quien completó el registro, así que eliminar queda para altas hechas por error.
+
 En la mayoría de los casos es mejor cambiar el estado de acceso a `EX-MIEMBRO` o `DESHABILITADO` en lugar de eliminar, para conservar el historial de participación.
 
 ---

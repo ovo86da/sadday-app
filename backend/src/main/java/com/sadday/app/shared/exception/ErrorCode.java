@@ -29,6 +29,7 @@ public enum ErrorCode {
     SOCIO_NOT_FOUND         (HttpStatus.NOT_FOUND,     "Socio no encontrado"),
     SOCIO_ALREADY_EXISTS    (HttpStatus.CONFLICT,      "Ya existe un socio con esa cédula o correo"),
     SOCIO_INHABILITADO      (HttpStatus.FORBIDDEN,     "El socio está inhabilitado"),
+    SOCIO_CON_ACEPTACIONES_LEGALES(HttpStatus.CONFLICT, "No se puede eliminar al socio porque aceptó documentos legales y esas aceptaciones deben conservarse. Usa la baja de socio en su lugar"),
     ACCESO_SISTEMA_BLOQUEADO(HttpStatus.FORBIDDEN,     "Tu acceso al sistema ha sido suspendido. Contacta a un administrador"),
 
     // Salidas

@@ -16,6 +16,9 @@ public interface LegalDocumentAcceptanceRepository extends JpaRepository<LegalDo
 
     List<LegalDocumentAcceptance> findByLegalDocumentIdOrderByAcceptedAtDesc(UUID legalDocumentId);
 
+    /** Verdadero si el socio tiene algún registro de aceptación, de cualquier documento y versión. */
+    boolean existsBySocioId(UUID socioId);
+
     boolean existsBySocioIdAndLegalDocumentId(UUID socioId, UUID legalDocumentId);
 
     @Query("SELECT COUNT(a) > 0 FROM LegalDocumentAcceptance a " +
