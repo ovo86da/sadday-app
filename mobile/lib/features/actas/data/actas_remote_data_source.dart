@@ -26,8 +26,9 @@ class ActasRemoteDataSource {
   Future<void> createActa(CreateActaRequest req) =>
       _dio.post<void>('/v1/actas', data: req.toJson());
 
-  Future<void> updateActa(String id, CreateActaRequest req) =>
-      _dio.put<void>('/v1/actas/$id', data: req.toJson());
+  Future<void> updateActa(ActaDetalle original, CreateActaRequest req) =>
+      _dio.put<void>('/v1/actas/${original.id}',
+          data: req.toUpdateJson(original));
 
   Future<void> deleteActa(String id) =>
       _dio.delete<void>('/v1/actas/$id');

@@ -195,6 +195,8 @@ La app móvil (Flutter) implementa el módulo de actas con acceso diferenciado p
 - Admin y Secretaria tienen el botón flotante para crear nuevas actas.
 - La pantalla de creación (`ActaCrearScreen`) permite completar todos los campos del acta.
 - Editar actas existentes también está disponible en mobile para Admin y Secretaria.
+- La hora de inicio es obligatoria. Al crear se propone la misma que en la web (20:00 para actas de socios, 19:00 para las de directiva); al editar, la guardada.
+- Al editar se aplica la misma regla que en la web: solo se envían los textos que el usuario cambió, y los que vació van como `""`. Si el acta no llega a cargar, no se puede guardar.
 
 **Importación desde `.md`:**
 - La Secretaria puede importar un acta desde un archivo `.md` directamente en la app usando el selector de archivos del dispositivo.
