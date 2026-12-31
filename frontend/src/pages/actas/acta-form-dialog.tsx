@@ -387,15 +387,16 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
             informesIds: informesIds.length > 0 ? informesIds : undefined,
           })
         } else {
+          // Al editar, los vacíos se envían: omitir un campo significa «no lo toques».
           await updateMutation.mutateAsync({
             tipoActa: "SOCIOS",
             fecha: form.fecha,
             hora: form.hora,
             lugar: form.lugar || undefined,
-            actividadesRealizadasDesc: form.actividadesRealizadasDesc || undefined,
-            actividadesPorRealizar: form.actividadesPorRealizar || undefined,
-            varios: form.varios || undefined,
-            observaciones: form.observaciones || undefined,
+            actividadesRealizadasDesc: form.actividadesRealizadasDesc,
+            actividadesPorRealizar: form.actividadesPorRealizar,
+            varios: form.varios,
+            observaciones: form.observaciones,
           })
         }
       } else {
@@ -415,9 +416,9 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
             tipoActa: "DIRECTIVA",
             fecha: form.fecha,
             hora: form.hora,
-            horaFin: form.horaFin || undefined,
-            actividadesPorRealizar: form.actividadesPorRealizar || undefined,
-            actividadesRealizadasDesc: form.actividadesRealizadasDesc || undefined,
+            horaFin: form.horaFin,
+            actividadesPorRealizar: form.actividadesPorRealizar,
+            actividadesRealizadasDesc: form.actividadesRealizadasDesc,
           })
         }
       }

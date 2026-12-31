@@ -154,6 +154,15 @@ También se puede filtrar por tipo (`SOCIOS` o `DIRECTIVA`). Los socios regulare
 
 ---
 
+## Vaciar un campo al editar
+
+En `PUT /actas/{id}`, un campo opcional que **no viene** en la petición conserva
+su valor, y uno que viene **vacío** (`""`) se borra. Por eso el formulario web
+envía siempre los campos que enseña, aunque estén vacíos, y no envía los que no
+enseña (número de reunión, acuerdos, presidente y secretaria).
+
+---
+
 ## Tabla de permisos
 
 | Acción | Admin | Secretaria | Directivo | Socio |

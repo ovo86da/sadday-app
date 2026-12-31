@@ -5,9 +5,12 @@ import com.sadday.app.auth.entity.UsuarioAuth;
 import com.sadday.app.auth.repository.UsuarioAuthRepository;
 import com.sadday.app.actas.dto.*;
 import com.sadday.app.actas.entity.TipoActa;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -25,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -49,6 +53,7 @@ class ActaIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired PasswordEncoder       passwordEncoder;
     @Autowired UsuarioAuthRepository usuarioAuthRepository;
+    @Autowired EntityManager         entityManager;
 
     private static final UUID ADMIN_ID     = UUID.fromString("00000000-0000-4000-b000-000000000001");
     private static final UUID DIRECTIVO_ID = UUID.fromString("00000000-0000-4000-b000-000000000002");
@@ -226,6 +231,92 @@ class ActaIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.lugar").value("Sede actualizada"))
                 .andExpect(jsonPath("$.data.actividadesRealizadasDesc").value("Nueva actividad realizada"));
+    }
+
+    /** Los campos que la petición tiene que llevar siempre. */
+    private static final String OBLIGATORIOS =
+            "\"tipoActa\":\"SOCIOS\",\"fecha\":\"2026-02-01\",\"hora\":\"19:00\"";
+
+    /** Rellena todos los campos opcionales del acta de prueba. */
+    private void rellenarActa(String token) throws Exception {
+        actualizarActa(token, """
+                "numeroReunion":7,"horaFin":"21:30","lugar":"Sede",
+                "actividadesRealizadasDesc":"realizadas","actividadesPorRealizar":"por realizar",
+                "acuerdos":"acuerdos","varios":"varios","observaciones":"observaciones",
+                "presidenteReunionId":"%s","secretariaReunionId":"%s"
+                """.formatted(ADMIN_ID, DIRECTIVO_ID));
+    }
+
+    private void actualizarActa(String token, String opcionales) throws Exception {
+        mockMvc.perform(put("/api/v1/actas/" + ACTA_ID)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{" + OBLIGATORIOS + (opcionales.isBlank() ? "" : "," + opcionales) + "}"))
+                .andExpect(status().isOk());
+        // El test entero es una transacción: sin esto, el GET leería la entidad
+        // en memoria y no lo que quedó escrito en la base.
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    private Map<String, Object> leerActa(String token) throws Exception {
+        String body = mockMvc.perform(get("/api/v1/actas/" + ACTA_ID)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return com.jayway.jsonpath.JsonPath.read(body, "$.data");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"horaFin", "actividadesRealizadasDesc", "actividadesPorRealizar",
+                            "varios", "observaciones"})
+    @DisplayName("PUT /actas/{id} — un campo opcional vacío se borra, y solo ese")
+    void actualizar_campoVacio_seBorraSoloEse(String campo) throws Exception {
+        String token = obtenerToken("admin.test");
+        rellenarActa(token);
+        Map<String, Object> esperado = leerActa(token);
+        assertNotNull(esperado.get(campo), "el campo tiene que partir relleno");
+
+        actualizarActa(token, "\"" + campo + "\":\"\"");
+
+        Map<String, Object> leido = leerActa(token);
+        assertNull(leido.get(campo));
+        esperado.put(campo, null);
+        esperado.remove("updatedAt");
+        leido.remove("updatedAt");
+        assertEquals(esperado, leido);
+    }
+
+    @Test
+    @DisplayName("PUT /actas/{id} — lo que no se envía conserva su valor")
+    void actualizar_camposNoEnviados_seConservan() throws Exception {
+        String token = obtenerToken("admin.test");
+        rellenarActa(token);
+
+        actualizarActa(token, "");
+
+        Map<String, Object> leido = leerActa(token);
+        assertEquals(7, leido.get("numeroReunion"));
+        assertEquals("21:30:00", leido.get("horaFin"));
+        assertEquals("Sede", leido.get("lugar"));
+        assertEquals("realizadas", leido.get("actividadesRealizadasDesc"));
+        assertEquals("por realizar", leido.get("actividadesPorRealizar"));
+        assertEquals("acuerdos", leido.get("acuerdos"));
+        assertEquals("varios", leido.get("varios"));
+        assertEquals("observaciones", leido.get("observaciones"));
+        assertEquals(ADMIN_ID.toString(), leido.get("presidenteReunionId"));
+        assertEquals(DIRECTIVO_ID.toString(), leido.get("secretariaReunionId"));
+    }
+
+    @Test
+    @DisplayName("PUT /actas/{id} — horaFin null explícito también se borra")
+    void actualizar_horaFinNull_seBorra() throws Exception {
+        String token = obtenerToken("admin.test");
+        rellenarActa(token);
+
+        actualizarActa(token, "\"horaFin\":null");
+
+        assertNull(leerActa(token).get("horaFin"));
     }
 
     @Test
