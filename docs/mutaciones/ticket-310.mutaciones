@@ -1,0 +1,53 @@
+# las horas por defecto, intercambiadas
+fichero: mobile/lib/features/actas/domain/models/acta_model.dart
+busca: tipo == 'DIRECTIVA' ? '19:00' : '20:00'
+pon: tipo == 'DIRECTIVA' ? '20:00' : '19:00'
+test: flutter test test/unit/models/acta_model_test.dart
+
+# se envían todos los textos, hayan cambiado o no
+fichero: mobile/lib/features/actas/domain/models/acta_model.dart
+busca: if ((valor ?? '') != (antes[campo] ?? ''))
+pon: if (true)
+test: flutter test test/unit/models/acta_model_test.dart
+
+# un texto vaciado se omite en vez de enviarse vacío
+fichero: mobile/lib/features/actas/domain/models/acta_model.dart
+busca: if ((valor ?? '') != (antes[campo] ?? ''))
+pon: if ((valor ?? '').isNotEmpty && (valor ?? '') != (antes[campo] ?? ''))
+test: flutter test test/unit/models/acta_model_test.dart
+
+# el número vacío llega a la API
+fichero: mobile/lib/features/actas/domain/models/acta_model.dart
+busca: if (m['numeroReunion'] == '')
+pon: if (false)
+test: flutter test test/unit/models/acta_model_test.dart
+
+# al crear se envían los textos vacíos
+fichero: mobile/lib/features/actas/domain/models/acta_model.dart
+busca: if (v.isNotEmpty) m[campo] = v;
+pon: m[campo] = v;
+test: flutter test test/unit/models/acta_model_test.dart
+
+# la hora no se lee de la respuesta
+fichero: mobile/lib/features/actas/domain/models/acta_model.dart
+busca: hora: _hhmm(j['hora'] as String?),
+pon: hora: null,
+test: flutter test test/unit/models/acta_model_test.dart
+
+# al editar se ignora la hora guardada
+fichero: mobile/lib/features/actas/presentation/screens/acta_crear_screen.dart
+busca: _hora = d.hora ?? _hora;
+pon: _hora = _hora;
+test: flutter test test/widget/acta_crear_screen_test.dart
+
+# la hora elegida en el selector no se guarda
+fichero: mobile/lib/features/actas/presentation/screens/acta_crear_screen.dart
+busca: setState(() => _hora = '${picked.hour
+pon: setState(() => partes[0] = '${picked.hour
+test: flutter test test/widget/acta_crear_screen_test.dart
+
+# se puede guardar un acta que no cargó
+fichero: mobile/lib/features/actas/presentation/screens/acta_crear_screen.dart
+busca: _loading || (_isEdit && _original == null)
+pon: _loading
+test: flutter test test/widget/acta_crear_screen_test.dart

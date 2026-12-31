@@ -13,8 +13,8 @@ class ActasRepository {
 
   Future<void> createActa(CreateActaRequest req) => _ds.createActa(req);
 
-  Future<void> updateActa(String id, CreateActaRequest req) =>
-      _ds.updateActa(id, req);
+  Future<void> updateActa(ActaDetalle original, CreateActaRequest req) =>
+      _ds.updateActa(original, req);
 
   Future<void> deleteActa(String id) => _ds.deleteActa(id);
 

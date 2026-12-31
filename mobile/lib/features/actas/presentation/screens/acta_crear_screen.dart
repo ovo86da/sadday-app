@@ -36,6 +36,11 @@ class _ActaCrearScreenState extends ConsumerState<ActaCrearScreen> {
   final _observacionesCtrl = TextEditingController();
 
   DateTime? _fecha;
+  late String _hora = horaPorDefecto(widget.tipo); // HH:mm
+
+  /// El acta tal como se cargó, para enviar solo lo que cambie. Si es null al
+  /// editar, no cargó: no se deja guardar, o la hora por defecto pisaría la real.
+  ActaDetalle? _original;
   bool _loading = false;
   bool _prefilling = false;
 
@@ -75,6 +80,8 @@ class _ActaCrearScreenState extends ConsumerState<ActaCrearScreen> {
         _variosCtrl.text = d.varios ?? '';
         _observacionesCtrl.text = d.observaciones ?? '';
         _fecha = d.fecha;
+        _hora = d.hora ?? _hora;
+        _original = d;
         _prefilling = false;
       });
     } catch (e) {
@@ -97,27 +104,40 @@ class _ActaCrearScreenState extends ConsumerState<ActaCrearScreen> {
     if (picked != null) setState(() => _fecha = picked);
   }
 
+  Future<void> _pickTime() async {
+    final partes = _hora.split(':');
+    final picked = await showTimePicker(
+      context: context,
+      initialTime:
+          TimeOfDay(hour: int.parse(partes[0]), minute: int.parse(partes[1])),
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked == null) return;
+    setState(() => _hora = '${picked.hour.toString().padLeft(2, '0')}:'
+        '${picked.minute.toString().padLeft(2, '0')}');
+  }
+
   Future<void> _submit() async {
     setState(() => _loading = true);
     try {
       final req = CreateActaRequest(
         tipo: widget.tipo,
-        numero: _numeroCtrl.text.trim().isEmpty ? null : _numeroCtrl.text.trim(),
+        numero: _numeroCtrl.text,
         fecha: _fecha,
-        lugar: _lugarCtrl.text.trim().isEmpty ? null : _lugarCtrl.text.trim(),
-        descripcion: _descripcionCtrl.text.trim().isEmpty ? null : _descripcionCtrl.text.trim(),
-        actividadesRealizadas: _actividadesRealizadasCtrl.text.trim().isEmpty
-            ? null
-            : _actividadesRealizadasCtrl.text.trim(),
-        actividadesPorRealizar: _actividadesPorRealizarCtrl.text.trim().isEmpty
-            ? null
-            : _actividadesPorRealizarCtrl.text.trim(),
-        acuerdos: _acuerdosCtrl.text.trim().isEmpty ? null : _acuerdosCtrl.text.trim(),
-        varios: _variosCtrl.text.trim().isEmpty ? null : _variosCtrl.text.trim(),
-        observaciones: _observacionesCtrl.text.trim().isEmpty ? null : _observacionesCtrl.text.trim(),
+        hora: _hora,
+        lugar: _lugarCtrl.text,
+        descripcion: _descripcionCtrl.text,
+        actividadesRealizadas: _actividadesRealizadasCtrl.text,
+        actividadesPorRealizar: _actividadesPorRealizarCtrl.text,
+        acuerdos: _acuerdosCtrl.text,
+        varios: _variosCtrl.text,
+        observaciones: _observacionesCtrl.text,
       );
       if (_isEdit) {
-        await ref.read(actasRepositoryProvider).updateActa(widget.existingId!, req);
+        await ref.read(actasRepositoryProvider).updateActa(_original!, req);
       } else {
         await ref.read(actasRepositoryProvider).createActa(req);
       }
@@ -176,6 +196,19 @@ class _ActaCrearScreenState extends ConsumerState<ActaCrearScreen> {
                               color: _fecha != null ? null : AppColors.mutedFg,
                             ),
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      InkWell(
+                        onTap: _pickTime,
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: widget.tipo == 'DIRECTIVA'
+                                ? 'Hora inicio *'
+                                : 'Hora *',
+                            border: const OutlineInputBorder(),
+                          ),
+                          child: Text(_hora, style: AppTextStyles.bodyMedium),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -241,7 +274,9 @@ class _ActaCrearScreenState extends ConsumerState<ActaCrearScreen> {
                   label: _isEdit ? 'Guardar cambios' : 'Crear acta',
                   fullWidth: true,
                   loading: _loading,
-                  onPressed: _loading ? null : _submit,
+                  onPressed: _loading || (_isEdit && _original == null)
+                      ? null
+                      : _submit,
                 ),
                 const SizedBox(height: 24),
               ],

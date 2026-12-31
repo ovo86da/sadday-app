@@ -1,7 +1,11 @@
+/// Hora con la que se propone un acta nueva. Los mismos valores que la web.
+String horaPorDefecto(String tipo) => tipo == 'DIRECTIVA' ? '19:00' : '20:00';
+
 class CreateActaRequest {
   CreateActaRequest({
     this.numero,
     this.fecha,
+    required this.hora,
     required this.tipo,
     this.lugar,
     this.descripcion,
@@ -12,34 +16,55 @@ class CreateActaRequest {
     this.observaciones,
   });
 
-  String? numero;
-  DateTime? fecha;
-  String tipo;
-  String? lugar;
-  String? descripcion;
-  String? actividadesRealizadas;
-  String? actividadesPorRealizar;
-  String? acuerdos;
-  String? varios;
-  String? observaciones;
+  final String? numero;
+  final DateTime? fecha;
+  final String hora; // HH:mm
+  final String tipo;
+  final String? lugar;
+  final String? descripcion;
+  final String? actividadesRealizadas;
+  final String? actividadesPorRealizar;
+  final String? acuerdos;
+  final String? varios;
+  final String? observaciones;
 
   Map<String, dynamic> toJson() {
-    final m = <String, dynamic>{'tipoActa': tipo};
-    if (numero != null && numero!.isNotEmpty) m['numeroReunion'] = numero;
+    final m = <String, dynamic>{'tipoActa': tipo, 'hora': hora};
     if (fecha != null) m['fecha'] = fecha!.toIso8601String().substring(0, 10);
-    _put(m, 'lugar', lugar);
-    _put(m, 'descripcion', descripcion);
-    _put(m, 'actividadesRealizadasDesc', actividadesRealizadas);
-    _put(m, 'actividadesPorRealizar', actividadesPorRealizar);
-    _put(m, 'acuerdos', acuerdos);
-    _put(m, 'varios', varios);
-    _put(m, 'observaciones', observaciones);
+    _textos.forEach((campo, valor) {
+      final v = valor?.trim() ?? '';
+      if (v.isNotEmpty) m[campo] = v;
+    });
     return m;
   }
 
-  static void _put(Map<String, dynamic> m, String key, String? v) {
-    if (v != null && v.isNotEmpty) m[key] = v;
+  /// Lo que se envía al editar [original]. Para la API, un texto omitido
+  /// significa «no lo toques» y uno vacío, «bórralo», así que solo van los que
+  /// el usuario cambió: mandarlos todos pisaría lo que otra persona haya
+  /// escrito desde que se cargó el acta. El tipo, la fecha y la hora son
+  /// obligatorios y van siempre.
+  Map<String, dynamic> toUpdateJson(ActaDetalle original) {
+    final m = <String, dynamic>{'tipoActa': tipo, 'hora': hora};
+    if (fecha != null) m['fecha'] = fecha!.toIso8601String().substring(0, 10);
+    final antes = original._textos;
+    _textos.forEach((campo, valor) {
+      if ((valor ?? '') != (antes[campo] ?? '')) m[campo] = (valor ?? '').trim();
+    });
+    // El número es un entero: vacío no es un valor que la API sepa borrar.
+    if (m['numeroReunion'] == '') m.remove('numeroReunion');
+    return m;
   }
+
+  Map<String, String?> get _textos => {
+        'numeroReunion': numero,
+        'lugar': lugar,
+        'descripcion': descripcion,
+        'actividadesRealizadasDesc': actividadesRealizadas,
+        'actividadesPorRealizar': actividadesPorRealizar,
+        'acuerdos': acuerdos,
+        'varios': varios,
+        'observaciones': observaciones,
+      };
 }
 
 class ActaAsistente {
@@ -106,6 +131,7 @@ class ActaDetalle extends Acta {
     super.lugar,
     super.tienePdf,
     super.totalAsistentes,
+    this.hora,
     this.asistentes = const [],
     this.actividadesRealizadas,
     this.actividadesPorRealizar,
@@ -116,6 +142,7 @@ class ActaDetalle extends Acta {
     this.secretariaNombre,
   });
 
+  final String? hora; // HH:mm
   final List<ActaAsistente> asistentes;
   final String? actividadesRealizadas;
   final String? actividadesPorRealizar;
@@ -139,6 +166,7 @@ class ActaDetalle extends Acta {
       lugar: base.lugar,
       tienePdf: base.tienePdf,
       totalAsistentes: asistentes.length,
+      hora: _hhmm(j['hora'] as String?),
       asistentes: asistentes,
       actividadesRealizadas: j['actividadesRealizadasDesc'] as String?,
       actividadesPorRealizar: j['actividadesPorRealizar'] as String?,
@@ -149,4 +177,19 @@ class ActaDetalle extends Acta {
       secretariaNombre: j['secretariaReunionNombre'] as String?,
     );
   }
+
+  /// La API puede devolver los segundos («19:30:00»).
+  static String? _hhmm(String? hora) =>
+      hora != null && hora.length > 5 ? hora.substring(0, 5) : hora;
+
+  Map<String, String?> get _textos => {
+        'numeroReunion': numero,
+        'lugar': lugar,
+        'descripcion': descripcion,
+        'actividadesRealizadasDesc': actividadesRealizadas,
+        'actividadesPorRealizar': actividadesPorRealizar,
+        'acuerdos': acuerdos,
+        'varios': varios,
+        'observaciones': observaciones,
+      };
 }
