@@ -152,7 +152,7 @@ public class ActaService {
         if (request.numeroReunion() != null)             acta.setNumeroReunion(request.numeroReunion());
         if (request.fecha() != null)                     acta.setFecha(request.fecha());
         if (request.hora() != null)                      acta.setHora(request.hora());
-        if (request.horaFin() != null)                   acta.setHoraFin(request.horaFin().orElse(null));
+        if (request.horaFin() != null)                   acta.setHoraFin(request.horaFin().valor());
         if (request.lugar() != null)                     acta.setLugar(vacioANull(request.lugar()));
         if (request.actividadesRealizadasDesc() != null) acta.setActividadesRealizadasDesc(vacioANull(request.actividadesRealizadasDesc()));
         if (request.actividadesPorRealizar() != null)    acta.setActividadesPorRealizar(vacioANull(request.actividadesPorRealizar()));
