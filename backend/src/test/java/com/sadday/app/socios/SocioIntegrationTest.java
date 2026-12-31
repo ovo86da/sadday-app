@@ -3,9 +3,11 @@ package com.sadday.app.socios;
 import com.sadday.app.AbstractIntegrationTest;
 import com.sadday.app.auth.entity.UsuarioAuth;
 import com.sadday.app.auth.repository.UsuarioAuthRepository;
+import com.sadday.app.shared.exception.ErrorCode;
 import com.sadday.app.socios.dto.CreateSocioRequest;
 import com.sadday.app.socios.dto.UpdateRolRequest;
 import com.sadday.app.socios.dto.UpdateSocioRequest;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.jdbc.Sql;
@@ -24,6 +27,8 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -47,6 +52,8 @@ class SocioIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired PasswordEncoder       passwordEncoder;
     @Autowired UsuarioAuthRepository usuarioAuthRepository;
+    @Autowired JdbcTemplate          jdbcTemplate;
+    @Autowired EntityManager         entityManager;
 
     private static final UUID ADMIN_ID     = UUID.fromString("00000000-0000-4000-b000-000000000001");
     private static final UUID DIRECTIVO_ID = UUID.fromString("00000000-0000-4000-b000-000000000002");
@@ -335,13 +342,42 @@ class SocioIntegrationTest extends AbstractIntegrationTest {
     // =========================================================================
 
     @Test
-    @DisplayName("DELETE /socios/{id} — Admin → 204")
+    @DisplayName("DELETE /socios/{id} — Admin, socio sin aceptaciones legales → 204 y desaparece")
     void eliminar_admin_returns204() throws Exception {
         String token = obtenerToken("admin.test");
 
         mockMvc.perform(delete("/api/v1/socios/" + TARGET_ID)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
+
+        // Sin flush el DELETE no llega a la base: la transacción del test se revierte antes.
+        entityManager.flush();
+        assertEquals(0, contar("socios", "id"));
+    }
+
+    @Test
+    @DisplayName("DELETE /socios/{id} — socio con aceptaciones legales → 409 y no se borra nada")
+    void eliminar_conAceptacionesLegales_returns409() throws Exception {
+        int aceptaciones = jdbcTemplate.update("""
+                INSERT INTO legal_document_acceptances
+                    (id, socio_id, legal_document_id, document_code, document_version,
+                     content_hash, accepted_at, accepted, created_at)
+                SELECT gen_random_uuid(), ?, d.id, d.code, d.version, d.content_hash, now(), true, now()
+                FROM legal_documents d WHERE d.active = true
+                """, TARGET_ID);
+        assertTrue(aceptaciones > 0, "la migración debe sembrar documentos activos");
+        String token = obtenerToken("admin.test");
+
+        mockMvc.perform(delete("/api/v1/socios/" + TARGET_ID)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message")
+                        .value(ErrorCode.SOCIO_CON_ACEPTACIONES_LEGALES.getDefaultMessage()));
+
+        entityManager.flush();
+        assertEquals(1, contar("socios", "id"));
+        assertEquals(aceptaciones, contar("legal_document_acceptances", "socio_id"));
     }
 
     @Test
@@ -357,6 +393,12 @@ class SocioIntegrationTest extends AbstractIntegrationTest {
     // =========================================================================
     // Helpers privados
     // =========================================================================
+
+    /** Filas de {@code tabla} que apuntan al socio target, leídas de la base y no de la caché de JPA. */
+    private int contar(String tabla, String columna) {
+        return jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM " + tabla + " WHERE " + columna + " = ?", Integer.class, TARGET_ID);
+    }
 
     private CreateSocioRequest nuevaSolicitud(String cedula, String correo) {
         return new CreateSocioRequest(cedula, correo, null);

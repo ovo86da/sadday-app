@@ -82,8 +82,9 @@ export function SociosPage() {
     try {
       await deleteMutation.mutateAsync(socio.id)
       toast.success("Socio eliminado")
-    } catch (error) { console.error(error);
-      toast.error("Error al eliminar socio")
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message
+      toast.error(msg ?? "Error al eliminar socio")
     }
   }
 

@@ -2,6 +2,7 @@ package com.sadday.app.socios.service;
 
 import com.sadday.app.auth.repository.UsuarioAuthRepository;
 import com.sadday.app.auth.service.EmailVerificationService;
+import com.sadday.app.legal.repository.LegalDocumentAcceptanceRepository;
 import com.sadday.app.shared.exception.BusinessException;
 import com.sadday.app.shared.exception.ErrorCode;
 import com.sadday.app.socios.dto.*;
@@ -56,6 +57,7 @@ class SocioServiceTest {
     @Mock EmailVerificationService          emailVerificationService;
     @Mock UsuarioAuthRepository             usuarioAuthRepository;
     @Mock SocioHabilitacionLogRepository    habilitacionLogRepo;
+    @Mock LegalDocumentAcceptanceRepository legalAcceptanceRepository;
 
     @InjectMocks SocioService socioService;
 
@@ -812,6 +814,19 @@ class SocioServiceTest {
         socioService.eliminar(SOCIO_UUID);
 
         verify(socioRepository).delete(socio);
+    }
+
+    @Test
+    @DisplayName("eliminar — con aceptaciones legales → lanza SOCIO_CON_ACEPTACIONES_LEGALES y no borra")
+    void eliminar_conAceptacionesLegales_lanzaConflicto() {
+        when(socioRepository.findById(SOCIO_UUID)).thenReturn(Optional.of(mockSocio(SOCIO_UUID)));
+        when(legalAcceptanceRepository.existsBySocioId(SOCIO_UUID)).thenReturn(true);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> socioService.eliminar(SOCIO_UUID));
+
+        assertEquals(ErrorCode.SOCIO_CON_ACEPTACIONES_LEGALES, ex.getErrorCode());
+        verify(socioRepository, never()).delete(any(Socio.class));
     }
 
     @Test

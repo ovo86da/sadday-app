@@ -2,6 +2,7 @@ package com.sadday.app.socios.service;
 
 import com.sadday.app.auth.repository.UsuarioAuthRepository;
 import com.sadday.app.auth.service.EmailVerificationService;
+import com.sadday.app.legal.repository.LegalDocumentAcceptanceRepository;
 import com.sadday.app.security.audit.AuditAspect.Auditable;
 import com.sadday.app.socios.dto.*;
 import com.sadday.app.socios.entity.*;
@@ -52,6 +53,7 @@ public class SocioService {
     private final SocioHabilitacionLogRepository habilitacionLogRepo;
     private final EmailVerificationService       emailVerificationService;
     private final UsuarioAuthRepository          usuarioAuthRepository;
+    private final LegalDocumentAcceptanceRepository legalAcceptanceRepository;
 
     // Nombres de estado de habilitación
     private static final String ESTADO_HABILITADO      = "Habilitado";
@@ -344,10 +346,17 @@ public class SocioService {
     // Eliminar (Admin only — hard delete)
     // =========================================================================
 
+    /**
+     * Borra al socio de forma permanente. Si aceptó algún documento legal se rechaza:
+     * las aceptaciones son evidencia y deben conservarse, así que corresponde la baja.
+     */
     @Auditable(accion = "DELETE_SOCIO", entidad = "socios", detalle = "Socio eliminado del sistema")
     @PreAuthorize("hasRole('ADMIN')")
     public void eliminar(UUID id) {
         Socio socio = findById(id);
+        if (legalAcceptanceRepository.existsBySocioId(id)) {
+            throw new BusinessException(ErrorCode.SOCIO_CON_ACEPTACIONES_LEGALES);
+        }
         socioRepository.delete(socio);
         log.info("Socio eliminado: id={}", id);
     }
