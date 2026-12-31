@@ -1452,6 +1452,20 @@ const STAGE_LABEL: Record<string, string> = {
   ACTIVITY_ENROLLMENT: "Inscripción a actividades",
 }
 
+/**
+ * Texto de un botón que se repite en cada tarjeta: el nombre accesible añade el
+ * documento. La frase oculta va entera porque, si solo llevara ": título", el
+ * navegador metería un espacio antes de los dos puntos.
+ */
+function TextoConDocumento({ texto, titulo }: { texto: string; titulo: string }) {
+  return (
+    <>
+      <span aria-hidden="true">{texto}</span>
+      <span className="sr-only">{`${texto}: ${titulo}`}</span>
+    </>
+  )
+}
+
 function DocCard({ doc, onAccepted }: { doc: LegalDoc; onAccepted: () => void }) {
   const [expanded, setExpanded] = useState(false)
   const [agreed, setAgreed] = useState(false)
@@ -1496,10 +1510,10 @@ function DocCard({ doc, onAccepted }: { doc: LegalDoc; onAccepted: () => void })
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
+          className="relative flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
         >
           <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", expanded && "rotate-180")} />
-          {expanded ? "Ocultar contenido" : "Leer documento completo"}
+          <TextoConDocumento texto={expanded ? "Ocultar contenido" : "Leer documento completo"} titulo={doc.title} />
         </button>
 
         {expanded && (
@@ -1535,7 +1549,7 @@ function DocCard({ doc, onAccepted }: { doc: LegalDoc; onAccepted: () => void })
           type="button"
           disabled={!agreed || acceptMutation.isPending}
           onClick={handleAccept}
-          className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="relative inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           {acceptMutation.isPending ? (
             <>
@@ -1545,7 +1559,7 @@ function DocCard({ doc, onAccepted }: { doc: LegalDoc; onAccepted: () => void })
           ) : (
             <>
               <Check className="h-4 w-4" />
-              Confirmar aceptación
+              <TextoConDocumento texto="Confirmar aceptación" titulo={doc.title} />
             </>
           )}
         </button>

@@ -122,10 +122,21 @@ async function esperarGuardado(page: Page, metodo: string, ruta: RegExp, estado:
 /** Acepta un documento pendiente en Perfil → Documentos, solo con teclado (#296). */
 async function aceptarEnPerfil(page: Page, titulo: string) {
   const casilla = casillaDe(page, titulo)
-  // Todas las tarjetas tienen un botón igual: el de esta es el que sigue a su etiqueta.
-  const confirmar = page.getByRole("button", { name: "Confirmar aceptación", exact: true })
-    .and(casilla.locator("xpath=ancestor::label/following-sibling::button"))
+  const confirmar = page.getByRole("button", { name: `Confirmar aceptación: ${titulo}`, exact: true })
+  const leer = page.getByRole("button", { name: `Leer documento completo: ${titulo}`, exact: true })
+  const ocultar = page.getByRole("button", { name: `Ocultar contenido: ${titulo}`, exact: true })
   await expect(confirmar).toBeDisabled()
+
+  // El foco se queda en este botón, que va antes que la casilla: a ella se sigue
+  // llegando con Tab.
+  await tabularHasta(page, leer)
+  await page.keyboard.press("Enter")
+  await expect(ocultar).toBeVisible()
+  await expect(leer).toHaveCount(0)
+  await page.keyboard.press("Enter")
+  await expect(leer).toBeVisible()
+  await expect(ocultar).toHaveCount(0)
+
   await marcarConTeclado(page, titulo)
   await tabularHasta(page, confirmar)
   await esperarGuardado(page, "POST", /\/legal-documents\/[^/]+\/accept$/, 201, () =>
