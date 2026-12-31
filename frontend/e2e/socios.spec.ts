@@ -8,6 +8,8 @@
  *     registro completado con el enlace → aparece en el listado
  *   - Editar el telefono de ese socio y que el cambio persista
  *   - Eliminar ese socio
+ *   - Eliminar a un socio con aceptaciones legales: 409, se ve el motivo y
+ *     sigue en el listado. Usa el socio sembrado, para no gastar otra alta.
  *   - Etiquetas accesibles de los formularios de socio (invitar y editar) y de
  *     crear salida. Este ultimo esta aqui porque lo abre un admin y
  *     salidas.spec.ts corre como socio: asi reutiliza esta sesion.
@@ -25,7 +27,7 @@
 
 import { test, expect, type Locator, type Page } from "@playwright/test"
 import { entrarComoAdmin } from "./login"
-import { apiComoAdmin, SELLO, ultimoCorreoPara, type Api } from "./api"
+import { apiComoAdmin, apiComoSocio, documentosLegales, SELLO, ultimoCorreoPara, type Api } from "./api"
 import { comprobarCampos, comprobarDesplegables } from "./etiquetas"
 
 // Datos del socio de test. Unicos por ejecucion: cedula, correo y usuario son
@@ -89,12 +91,12 @@ test.afterAll(async () => {
   await api.raw.dispose()
 })
 
-/** Busca por apellido y devuelve la fila del socio de test. */
-async function filaDelSocio(): Promise<Locator> {
+/** Busca por `texto` (por defecto, el apellido del socio de test) y devuelve su fila. */
+async function filaDelSocio(texto = SOCIO_TEST.apellido): Promise<Locator> {
   const searchInput = page.getByPlaceholder(/buscar/i)
-  await searchInput.fill(SOCIO_TEST.apellido)
+  await searchInput.fill(texto)
   await searchInput.press("Enter")
-  return page.getByRole("row").filter({ hasText: SOCIO_TEST.apellido })
+  return page.getByRole("row").filter({ hasText: texto })
 }
 
 test.beforeEach(async () => {
@@ -282,6 +284,39 @@ test("eliminar socio de test → ya no aparece en listado", async () => {
 
   await expect(row).toHaveCount(0, { timeout: 8_000 })
   await expect(page.getByText(/no se encontraron socios/i)).toBeVisible({ timeout: 8_000 })
+})
+
+test("eliminar socio con aceptaciones legales → 409, se explica y sigue en el listado", async ({ playwright }) => {
+  const request = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL })
+  let socio: { id: string; cedula: string }
+  try {
+    const apiSocio = await apiComoSocio(request)
+    socio = await apiSocio.get("/api/v1/socios/me") as { id: string; cedula: string }
+    const aceptaciones = () => apiSocio.get("/api/v1/me/legal-acceptances") as Promise<unknown[]>
+    if ((await aceptaciones()).length === 0) {
+      const [documento] = await documentosLegales(apiSocio)
+      await apiSocio.post(`/api/v1/legal-documents/${documento.id}/accept`)
+    }
+    // Imprescindible antes de pulsar: sin aceptaciones se borraria de verdad.
+    expect((await aceptaciones()).length, "aceptaciones del socio sembrado").toBeGreaterThan(0)
+  } finally {
+    await request.dispose()
+  }
+
+  const row = await filaDelSocio(socio.cedula)
+  await expect(row).toHaveCount(1, { timeout: 8_000 })
+
+  page.once("dialog", (d) => d.accept())
+  const borrado = page.waitForResponse(
+    (r) => r.url().endsWith(`/v1/socios/${socio.id}`) && r.request().method() === "DELETE")
+  await row.getByRole("button", { name: /^eliminar$/i }).click()
+  expect((await borrado).status(), "DELETE del socio con aceptaciones").toBe(409)
+  await expect(page.getByText(
+    "No se puede eliminar al socio porque aceptó documentos legales y esas aceptaciones deben conservarse. Usa la baja de socio en su lugar",
+  )).toBeVisible({ timeout: 5_000 })
+
+  await page.reload()
+  await expect(await filaDelSocio(socio.cedula)).toHaveCount(1, { timeout: 8_000 })
 })
 
 // ─── Accesibilidad del formulario de crear salida ─────────────────────────────
