@@ -351,6 +351,15 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
     })
   }
 
+  /**
+   * Al editar, un campo omitido significa «no lo toques» y uno vacío, «bórralo».
+   * Se manda solo lo que el usuario cambió: mandarlo todo borraría lo que otra
+   * persona escribió desde que se cargó el acta.
+   */
+  function siCambia(campo: "horaFin" | "actividadesRealizadasDesc" | "actividadesPorRealizar" | "varios" | "observaciones") {
+    return form[campo] === (actaData?.[campo] ?? "") ? undefined : form[campo]
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
@@ -387,16 +396,15 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
             informesIds: informesIds.length > 0 ? informesIds : undefined,
           })
         } else {
-          // Al editar, los vacíos se envían: omitir un campo significa «no lo toques».
           await updateMutation.mutateAsync({
             tipoActa: "SOCIOS",
             fecha: form.fecha,
             hora: form.hora,
             lugar: form.lugar || undefined,
-            actividadesRealizadasDesc: form.actividadesRealizadasDesc,
-            actividadesPorRealizar: form.actividadesPorRealizar,
-            varios: form.varios,
-            observaciones: form.observaciones,
+            actividadesRealizadasDesc: siCambia("actividadesRealizadasDesc"),
+            actividadesPorRealizar: siCambia("actividadesPorRealizar"),
+            varios: siCambia("varios"),
+            observaciones: siCambia("observaciones"),
           })
         }
       } else {
@@ -416,9 +424,9 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
             tipoActa: "DIRECTIVA",
             fecha: form.fecha,
             hora: form.hora,
-            horaFin: form.horaFin,
-            actividadesPorRealizar: form.actividadesPorRealizar,
-            actividadesRealizadasDesc: form.actividadesRealizadasDesc,
+            horaFin: siCambia("horaFin"),
+            actividadesPorRealizar: siCambia("actividadesPorRealizar"),
+            actividadesRealizadasDesc: siCambia("actividadesRealizadasDesc"),
           })
         }
       }
@@ -674,7 +682,7 @@ export function ActaFormDialog({ open, onClose, mode, actaId, defaultTipo = "SOC
 
           <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" disabled={isSubmitting || (mode === "edit" && !actaData)}>
               {isSubmitting ? "Guardando..." : mode === "create" ? "Crear acta" : "Guardar cambios"}
             </Button>
           </div>

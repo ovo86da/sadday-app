@@ -162,6 +162,28 @@ describe("ActaFormDialog", () => {
       expect(enviado).not.toHaveProperty(clave)
     }
   })
+
+  it("al editar solo envía los textos que cambiaron", async () => {
+    datos.acta = { ...acta, varios: null, observaciones: "o" }
+    render(<ActaFormDialog open onClose={nada} mode="edit" actaId="a1" />)
+    fireEvent.change(campo("Actividades realizadas"), { target: { value: "nuevo" } })
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }))
+
+    await waitFor(() => expect(datos.actualizarActa).toHaveBeenCalledOnce())
+    const enviado = datos.actualizarActa.mock.calls[0][0]
+    expect(enviado.actividadesRealizadasDesc).toBe("nuevo")
+    expect(enviado.varios).toBeUndefined()
+    expect(enviado.observaciones).toBeUndefined()
+  })
+
+  it("al editar no deja guardar hasta que llega el acta", () => {
+    const ui = () => <ActaFormDialog open onClose={nada} mode="edit" actaId="a1" />
+    const { rerender } = render(ui())
+    expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled()
+    datos.acta = acta
+    rerender(ui())
+    expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeEnabled()
+  })
 })
 
 describe("SalidaFormDialog", () => {

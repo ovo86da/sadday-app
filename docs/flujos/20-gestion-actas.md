@@ -157,9 +157,10 @@ También se puede filtrar por tipo (`SOCIOS` o `DIRECTIVA`). Los socios regulare
 ## Vaciar un campo al editar
 
 En `PUT /actas/{id}`, un campo opcional que **no viene** en la petición conserva
-su valor, y uno que viene **vacío** (`""`) se borra. Por eso el formulario web
-envía siempre los campos que enseña, aunque estén vacíos, y no envía los que no
-enseña (número de reunión, acuerdos, presidente y secretaria).
+su valor, y uno que viene **vacío** (`""`) se borra. El formulario web envía solo
+los textos y la hora de fin que el usuario cambió, y los que vació van como `""`:
+así no pisa lo que otra persona haya escrito en los demás. Tampoco deja guardar
+hasta que el acta ha cargado.
 
 ---
 
