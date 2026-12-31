@@ -21,12 +21,16 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -358,14 +362,7 @@ class SocioIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("DELETE /socios/{id} — socio con aceptaciones legales → 409 y no se borra nada")
     void eliminar_conAceptacionesLegales_returns409() throws Exception {
-        int aceptaciones = jdbcTemplate.update("""
-                INSERT INTO legal_document_acceptances
-                    (id, socio_id, legal_document_id, document_code, document_version,
-                     content_hash, accepted_at, accepted, created_at)
-                SELECT gen_random_uuid(), ?, d.id, d.code, d.version, d.content_hash, now(), true, now()
-                FROM legal_documents d WHERE d.active = true
-                """, TARGET_ID);
-        assertTrue(aceptaciones > 0, "la migración debe sembrar documentos activos");
+        int aceptaciones = aceptarDocumentosLegales();
         String token = obtenerToken("admin.test");
 
         mockMvc.perform(delete("/api/v1/socios/" + TARGET_ID)
@@ -391,8 +388,131 @@ class SocioIntegrationTest extends AbstractIntegrationTest {
     }
 
     // =========================================================================
+    // Auditoría: la entrada dice sobre qué socio se actuó (#313)
+    // =========================================================================
+
+    @Test
+    @DisplayName("DELETE_SOCIO completado → la auditoría identifica al socio borrado")
+    void auditoria_eliminar_registraSocio() throws Exception {
+        String token = obtenerToken("admin.test");
+
+        comprobarAuditoria(delete("/api/v1/socios/" + TARGET_ID), token,
+                204, "DELETE_SOCIO", "SUCCESS", TARGET_ID);
+    }
+
+    @Test
+    @DisplayName("DELETE_SOCIO rechazado con 409 → la auditoría identifica al socio")
+    void auditoria_eliminarRechazado_registraSocio() throws Exception {
+        aceptarDocumentosLegales();
+        String token = obtenerToken("admin.test");
+
+        comprobarAuditoria(delete("/api/v1/socios/" + TARGET_ID), token,
+                409, "DELETE_SOCIO", "FAILED", TARGET_ID);
+    }
+
+    @Test
+    @DisplayName("UPDATE_SOCIO → la auditoría identifica al socio, salga bien o mal")
+    void auditoria_actualizar_registraSocio() throws Exception {
+        String token = obtenerToken("admin.test");
+        String datos = objectMapper.writeValueAsString(updateSolicitud("Otro", "Nombre"));
+
+        comprobarAuditoria(put("/api/v1/socios/" + TARGET_ID).content(datos), token,
+                200, "UPDATE_SOCIO", "SUCCESS", TARGET_ID);
+        // Los mismos datos sobre otro socio chocan con la cédula del target.
+        comprobarAuditoria(put("/api/v1/socios/" + SOCIO_ID).content(datos), token,
+                409, "UPDATE_SOCIO", "FAILED", SOCIO_ID);
+    }
+
+    @Test
+    @DisplayName("UPDATE_MI_PERFIL → la auditoría identifica al socio, salga bien o mal")
+    void auditoria_actualizarMiPerfil_registraSocio() throws Exception {
+        String token = obtenerToken("socio.test");
+
+        comprobarAuditoria(patch("/api/v1/socios/me").content("{\"telefono\":\"0999999999\"}"), token,
+                200, "UPDATE_MI_PERFIL", "SUCCESS", SOCIO_ID);
+        comprobarAuditoria(patch("/api/v1/socios/me").content("{\"correo\":\"target@sadday.local\"}"), token,
+                409, "UPDATE_MI_PERFIL", "FAILED", SOCIO_ID);
+    }
+
+    @Test
+    @DisplayName("REENVIAR_INVITACION → la auditoría identifica al socio, salga bien o mal")
+    void auditoria_reenviarInvitacion_registraSocio() throws Exception {
+        String token = obtenerToken("admin.test");
+
+        comprobarAuditoria(post("/api/v1/socios/" + TARGET_ID + "/reenviar-invitacion"), token,
+                200, "REENVIAR_INVITACION", "SUCCESS", TARGET_ID);
+        // Este socio ya tiene cuenta activa.
+        comprobarAuditoria(post("/api/v1/socios/" + SOCIO_ID + "/reenviar-invitacion"), token,
+                400, "REENVIAR_INVITACION", "FAILED", SOCIO_ID);
+    }
+
+    @Test
+    @DisplayName("SET_JEFE_MONTANA → la auditoría identifica al socio, salga bien o mal")
+    void auditoria_jefeMontana_registraSocio() throws Exception {
+        String token = obtenerToken("admin.test");
+
+        comprobarAuditoria(patch("/api/v1/socios/" + DIRECTIVO_ID + "/jefe-montana?valor=true"), token,
+                200, "SET_JEFE_MONTANA", "SUCCESS", DIRECTIVO_ID);
+        // Solo un Directivo puede ser Jefe de Montaña.
+        comprobarAuditoria(patch("/api/v1/socios/" + TARGET_ID + "/jefe-montana?valor=true"), token,
+                400, "SET_JEFE_MONTANA", "FAILED", TARGET_ID);
+    }
+
+    @Test
+    @DisplayName("SET_PRESIDENTA → la auditoría identifica al socio, salga bien o mal")
+    void auditoria_presidenta_registraSocio() throws Exception {
+        String token = obtenerToken("admin.test");
+
+        comprobarAuditoria(patch("/api/v1/socios/" + DIRECTIVO_ID + "/presidenta?valor=true"), token,
+                200, "SET_PRESIDENTA", "SUCCESS", DIRECTIVO_ID);
+        // Ya hay una Presidenta activa.
+        comprobarAuditoria(patch("/api/v1/socios/" + TARGET_ID + "/presidenta?valor=true"), token,
+                400, "SET_PRESIDENTA", "FAILED", TARGET_ID);
+    }
+
+    // =========================================================================
     // Helpers privados
     // =========================================================================
+
+    /**
+     * Lanza la petición y comprueba la única entrada de auditoría que deja.
+     *
+     * <p>La auditoría se escribe en otro hilo y fuera de la transacción del test: hay que
+     * esperarla, y no se revierte. El User-Agent único la distingue de las de otros tests.
+     */
+    private void comprobarAuditoria(MockHttpServletRequestBuilder peticion, String token, int estadoHttp,
+                                    String accion, String resultado, UUID socioId) throws Exception {
+        String userAgent = "test-" + UUID.randomUUID();
+
+        mockMvc.perform(peticion
+                        .header("Authorization", "Bearer " + token)
+                        .header("User-Agent", userAgent)
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().is(estadoHttp));
+
+        List<Map<String, Object>> entradas = await().atMost(Duration.ofSeconds(10)).until(
+                () -> jdbcTemplate.queryForList(
+                        "SELECT accion, resultado, entidad_id FROM auditoria WHERE user_agent = ?", userAgent),
+                filas -> !filas.isEmpty());
+
+        assertEquals(1, entradas.size());
+        assertEquals(accion, entradas.getFirst().get("accion"));
+        assertEquals(resultado, entradas.getFirst().get("resultado"));
+        assertEquals(socioId.toString(), entradas.getFirst().get("entidad_id"));
+    }
+
+    /** El target acepta todos los documentos legales activos; devuelve cuántos. */
+    private int aceptarDocumentosLegales() {
+        int aceptaciones = jdbcTemplate.update("""
+                INSERT INTO legal_document_acceptances
+                    (id, socio_id, legal_document_id, document_code, document_version,
+                     content_hash, accepted_at, accepted, created_at)
+                SELECT gen_random_uuid(), ?, d.id, d.code, d.version, d.content_hash, now(), true, now()
+                FROM legal_documents d WHERE d.active = true
+                """, TARGET_ID);
+        assertTrue(aceptaciones > 0, "la migración debe sembrar documentos activos");
+        return aceptaciones;
+    }
 
     /** Filas de {@code tabla} que apuntan al socio target, leídas de la base y no de la caché de JPA. */
     private int contar(String tabla, String columna) {

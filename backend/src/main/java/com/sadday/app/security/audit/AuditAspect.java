@@ -21,7 +21,7 @@ import java.lang.annotation.Target;
  *
  * <p>Uso: anotar el método de servicio con {@link Auditable}:
  * <pre>
- * {@code @Auditable(accion = "DELETE_SOCIO", entidad = "socios")}
+ * {@code @Auditable(accion = "DELETE_SOCIO", entidad = "socios", idArgName = "id")}
  * public void eliminarSocio(UUID id) { ... }
  * </pre>
  *
