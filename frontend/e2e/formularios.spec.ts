@@ -258,11 +258,13 @@ test("los campos del asistente de registro tienen etiqueta accesible", async ({ 
 
     await test.step("consentimientos", async () => {
       await expect(paso("Consentimientos requeridos")).toBeVisible({ timeout: 8_000 })
-      const textos = registro.getByText(/^He leído y acepto el documento/)
-      await expect(textos).toHaveCount(2)
-      for (let i = 0; i < 2; i++) {
-        // La casilla es un <div> sin rol y solo responde el propio cuadro.
-        await textos.nth(i).locator("xpath=preceding-sibling::div").click()
+      const casillas = registro.getByRole("checkbox", { name: /^He leído y acepto el documento/ })
+      await expect(casillas).toHaveCount(2)
+      for (const casilla of await casillas.all()) {
+        // Aquí se pulsa el recuadro; con teclado y por el texto, en cuenta.spec.ts.
+        await expect(casilla).not.toBeChecked()
+        await casilla.click()
+        await expect(casilla).toBeChecked()
       }
       await continuar.click()
     })

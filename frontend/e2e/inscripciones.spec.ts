@@ -17,6 +17,7 @@
  */
 
 import { test, expect, type Locator, type Page } from "@playwright/test"
+import { casillaDe, comprobarClicEnTexto, marcarConTeclado, tabularHasta } from "./consentimientos"
 import { entrar, irPorMenu } from "./login"
 import {
   apiComoAdmin, crearSalida, crearSocio, datosDeSocio, documentosLegales, fechaRelativa, FORMATO,
@@ -118,12 +119,17 @@ async function esperarGuardado(page: Page, metodo: string, ruta: RegExp, estado:
   expect((await respuesta).status(), `${metodo} ${ruta}`).toBe(estado)
 }
 
-/** Acepta un documento pendiente en Perfil → Documentos. */
+/** Acepta un documento pendiente en Perfil → Documentos, solo con teclado (#296). */
 async function aceptarEnPerfil(page: Page, titulo: string) {
-  const casilla = page.locator("label").filter({ hasText: `He leído y acepto el documento ${titulo}` })
-  await casilla.click()
+  const casilla = casillaDe(page, titulo)
+  // Todas las tarjetas tienen un botón igual: el de esta es el que sigue a su etiqueta.
+  const confirmar = page.getByRole("button", { name: "Confirmar aceptación", exact: true })
+    .and(casilla.locator("xpath=ancestor::label/following-sibling::button"))
+  await expect(confirmar).toBeDisabled()
+  await marcarConTeclado(page, titulo)
+  await tabularHasta(page, confirmar)
   await esperarGuardado(page, "POST", /\/legal-documents\/[^/]+\/accept$/, 201, () =>
-    casilla.locator("xpath=following-sibling::button").click())
+    page.keyboard.press("Enter"))
   await expect(casilla).toHaveCount(0)
 }
 
@@ -167,7 +173,12 @@ test("con el perfil incompleto no puede inscribirse; al completarlo, sí", async
   // Los documentos van antes que la ficha médica: sin el consentimiento de
   // datos de salud, el backend rechaza guardarla.
   await test.step("acepta los documentos legales", async () => {
-    await page.getByRole("tab", { name: /documentos/i }).click()
+    const pestana = page.getByRole("tab", { name: /documentos/i })
+    await pestana.click()
+    await comprobarClicEnTexto(page, documentos[0].title)
+    // El clic deja el foco en la casilla: se devuelve a la pestaña para que
+    // aceptarla con teclado empiece fuera de ella.
+    await pestana.click()
     for (const { title } of documentos) await aceptarEnPerfil(page, title)
     await expect(page.getByText(/todos los documentos requeridos al día/i)).toBeVisible()
   })

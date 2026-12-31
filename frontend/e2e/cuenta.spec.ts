@@ -3,7 +3,8 @@
  *
  * Cubre, por la interfaz:
  *   - Un admin invita → el correo llega → la persona recorre los seis pasos del
- *     asistente de registro → entra con su usuario nuevo
+ *     asistente de registro → entra con su usuario nuevo. Los consentimientos
+ *     se aceptan solo con teclado (#296)
  *   - Ese socio olvida la clave → pide el correo → pone una nueva → entra con la
  *     nueva, y la vieja ya no vale
  *
@@ -15,7 +16,8 @@
  * prueba la gestión de socios y aquí el asistente.
  */
 
-import { test, expect, type Page } from "@playwright/test"
+import { test, expect, type Locator, type Page } from "@playwright/test"
+import { casillaDe, comprobarClicEnTexto, marcarConTeclado, tabularHasta } from "./consentimientos"
 import { entrarComoAdmin, enviarCredenciales, irPorMenu } from "./login"
 import {
   apiComoAdmin, buscarSocio, datosDeSocio, requisitosPendientes, retirarSocio, SELLO, tokenDelEnlace,
@@ -39,13 +41,19 @@ test.afterAll(async () => {
 })
 
 /**
- * Marca la aceptación de un documento del asistente. La casilla es un <div> con
- * onClick dentro del <label>, sin rol ni foco: pulsar el texto no hace nada, así
- * que se pulsa el recuadro, que es lo único que responde.
+ * Acepta los dos documentos de un paso del asistente y avanza, con teclado.
+ * Con uno solo, `avanzar` sigue deshabilitado.
  */
-async function aceptarEnAsistente(page: Page, documento: string) {
-  await page.locator("label").filter({ hasText: `He leído y acepto el documento ${documento}` })
-    .locator("> div").click()
+async function aceptarConTeclado(page: Page, primero: string, segundo: string, avanzar: Locator) {
+  await marcarConTeclado(page, primero)
+  await expect(casillaDe(page, segundo)).not.toBeChecked()
+  await expect(avanzar).toBeDisabled()
+  await marcarConTeclado(page, segundo)
+  // El texto también conmuta, y solo su casilla.
+  await comprobarClicEnTexto(page, segundo)
+  await expect(casillaDe(page, primero)).toBeChecked()
+  await tabularHasta(page, avanzar)
+  await page.keyboard.press("Enter")
 }
 
 /** Pulsa el enlace al login con el que terminan el registro y el cambio de clave. */
@@ -83,10 +91,12 @@ test("invitación → asistente de registro completo → login del socio nuevo",
   await test.step("paso 1: sin los dos consentimientos no se avanza", async () => {
     await paso(1)
     await expect(continuar).toBeDisabled()
-    await aceptarEnAsistente(page, "Política de Tratamiento de Datos Personales")
-    await expect(continuar).toBeDisabled()
-    await aceptarEnAsistente(page, "Consentimiento para el Tratamiento de Datos de Salud")
-    await continuar.click()
+    await aceptarConTeclado(
+      page,
+      "Política de Tratamiento de Datos Personales",
+      "Consentimiento para el Tratamiento de Datos de Salud",
+      continuar,
+    )
   })
 
   await test.step("paso 2: datos personales y credenciales", async () => {
@@ -124,9 +134,12 @@ test("invitación → asistente de registro completo → login del socio nuevo",
     await paso(5)
     const revisar = page.getByRole("button", { name: /revisar y finalizar/i })
     await expect(revisar).toBeDisabled()
-    await aceptarEnAsistente(page, "Política de Conservación y Eliminación de Datos Personales")
-    await aceptarEnAsistente(page, "Declaración de Conocimiento de Riesgos y Descargo de Responsabilidad")
-    await revisar.click()
+    await aceptarConTeclado(
+      page,
+      "Política de Conservación y Eliminación de Datos Personales",
+      "Declaración de Conocimiento de Riesgos y Descargo de Responsabilidad",
+      revisar,
+    )
   })
 
   await test.step("paso 6: resumen y envío", async () => {

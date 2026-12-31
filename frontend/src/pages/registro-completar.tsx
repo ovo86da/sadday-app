@@ -12,6 +12,7 @@ import remarkBreaks from "remark-breaks"
 import api from "@/lib/api"
 import type { ApiResponse } from "@/types/socios"
 import { cn } from "@/lib/utils"
+import { Checkbox } from "@/components/ui/checkbox"
 
 // ─── Shared UI helpers ────────────────────────────────────────────────────────
 
@@ -228,17 +229,11 @@ function ConsentCheckbox({
       </div>
       <DocumentViewer doc={doc} />
       <label className="flex items-start gap-3 cursor-pointer select-none group">
-        <div
-          onClick={onToggle}
-          className={cn(
-            "mt-0.5 h-5 w-5 shrink-0 rounded border-2 flex items-center justify-center transition-colors cursor-pointer",
-            accepted
-              ? "border-primary bg-primary"
-              : "border-muted-foreground/50 group-hover:border-primary/70",
-          )}
-        >
-          {accepted && <Check className="h-3 w-3 text-primary-foreground" />}
-        </div>
+        <Checkbox
+          checked={accepted}
+          onCheckedChange={onToggle}
+          className={cn("mt-0.5 size-5 border-2", !accepted && "border-muted-foreground/50 group-hover:border-primary/70")}
+        />
         <span className="text-sm text-foreground">
           He leído y acepto el documento <span className="font-medium">{doc.title}</span>
         </span>
